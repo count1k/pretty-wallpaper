@@ -107,11 +107,19 @@ class Sidebar(Gtk.TreeView):
                 self._insert(None, -1, path, name, icon_name)
 
         self._selection_handler = self.get_selection().connect("changed", self._on_selection_changed)
+        self.get_selection().connect("changed", self._on_any_selection)
         self.connect("row-expanded", lambda _view, tree_iter, _path: self._load(tree_iter))
         self.connect("row-activated", self._on_row_activated)
         self.connect("button-press-event", self._on_button_press)
         self._heart_time = None     # of the last click on a heart
         self.update_favorites()
+
+    def update_roots(self):
+        """Add new drives and bookmarks."""
+        for position, (path, name, icon_name) in enumerate(_roots(), 1):
+            if path not in self._root_names:
+                self._root_names[path] = name
+                self._insert(None, position, path, name, icon_name)
 
     def _insert(self, parent, position, path, name, icon_name="folder", tooltip=None):
         tree_iter = self._store.insert(parent, position, [path, name, icon_name, False, tooltip])
@@ -190,6 +198,10 @@ class Sidebar(Gtk.TreeView):
             self._load(tree_iter)  # removes the arrow if there are no subfolders
             self.emit("folder-selected", store[tree_iter][PATH])
 
+    def _on_any_selection(self, selection):
+        if selection.count_selected_rows():
+            self.set_can_focus(True)    # see show_folder()
+
     def _on_row_activated(self, _view, tree_path, _column):
         if self.row_expanded(tree_path):
             self.collapse_row(tree_path)
@@ -234,7 +246,10 @@ class Sidebar(Gtk.TreeView):
         threading.Thread(target=work, daemon=True).start()
 
     def show_folder(self, folder):
-        """Like reveal(), but replace the current selection."""
+        """Like reveal(), but replace the current selection. Call grab_focus() of another widget."""
+        # Without a selection, a tree selects its first row when it gets the focus, which would open
+        # it. The folder may be missing in the tree, e.g. below a hidden folder.
+        self.set_can_focus(False)
         with self.get_selection().handler_block(self._selection_handler):
             self.get_selection().unselect_all()
         self.reveal(folder)

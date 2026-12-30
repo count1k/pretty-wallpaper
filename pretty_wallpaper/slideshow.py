@@ -53,12 +53,15 @@ class Slideshow:
     def _interval(self):
         return self._config["slideshow_interval"] * 60
 
-    def _check(self):
+    def is_due(self):
         # The time of day also counts while the computer is suspended or switched off.
         passed = time.time() - self._config["slideshow_changed"]
         if passed < -RETRY:     # the clock has been changed
             self.restart_interval()
-        elif passed >= self._interval():
+        return passed >= self._interval()
+
+    def _check(self):
+        if self.is_due():
             self._on_due()
         return GLib.SOURCE_CONTINUE
 

@@ -460,6 +460,146 @@ def child_slideshow():
     print(json.dumps(results))
 
 
+def child_slideshow_robust():
+    """The user, other programs and slow folders interfere with the slideshow."""
+    signal.alarm(30)
+    sys.path.insert(0, str(ROOT))
+    import time
+
+    from gi.repository import Gdk, GLib, Gtk
+
+    from pretty_wallpaper import app, desktop, files, slideshow, temporary
+    slideshow.CHECK = 100
+    base, results, list_images = Path(sys.argv[2]), {}, files.list_images
+    images, broken = str(base / "images"), str(base / "broken" / "a.png")
+    application = app.App()
+
+    def foreign(name):
+        desktop.restore({"uri": f"file:///{name}.png", "options": "zoom", "slideshow": False})
+
+    def wait(seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            yield
+
+    def slow(folder):
+        found = list_images(folder)
+        time.sleep(1)
+        return found
+
+    def steps(window):
+        config, toggle = window.config, window.slideshow_button.toggle
+
+        def until(condition):
+            while not condition():
+                yield
+
+        def idle():
+            return not window._requested and not window._listing
+        foreign("a")
+        # There is nothing to show in an empty folder.
+        window.open_folder(str(base / "empty"))
+        results["empty"] = [toggle.get_sensitive()]
+        yield from wait(0.3)
+        results["empty"].append(toggle.get_sensitive())
+        window.open_folder(images)
+        yield from until(lambda: window.grid.images)
+        # Another program changes the wallpaper while the first image is being created.
+        toggle.clicked()
+        yield from until(lambda: window._slide)
+        foreign("b")
+        yield from wait(0.5)
+        results["foreign"] = [window.slideshow.folder, desktop.current_wallpaper_uri()]
+        # An option is changed, then the slideshow is stopped: the pending image is cancelled.
+        toggle.clicked()
+        yield from until(lambda: window._slide)
+        window.panel.switches["shadow"].set_active(False)
+        toggle.clicked()
+        yield from wait(0.5)
+        results["stopped"] = [window._requested, desktop.current_wallpaper_uri()]
+        # The user chooses an image while the folder is being read.
+        toggle.clicked()
+        yield from until(idle)
+        with mock.patch.object(files, "list_images", slow):
+            config["slideshow_changed"] = 0
+            yield from until(lambda: window._listing)
+            chosen, = (image.path for image in window.grid.images if image.path != config["source"])
+            window.choose(chosen)
+            yield from wait(1.5)
+            results["chosen"] = config["source"] == chosen
+            # A folder that does not respond does not block the next slideshow.
+            config["slideshow_changed"] = 0
+            yield from until(lambda: window._listing)
+            toggle.clicked()
+        toggle.clicked()
+        yield from wait(0.6)
+        results["not blocked"] = config["source"] != chosen
+        # An error of the user's own choice is shown, although the window has been closed.
+        window.choose(broken)
+        window.close()
+        yield from until(idle)
+        results["error"] = [window.get_visible(), window._error.get_visible(), window.background]
+        config["slideshow_changed"] = 0
+        yield from wait(0.5)
+        results["error"].append(window._error.get_visible())
+        # The folder was not available when the window was hidden.
+        os.rename(images, images + "2")
+        window.open_folder(images)
+        yield from wait(0.2)
+        window.close()
+        os.rename(images + "2", images)
+        second = subprocess.Popen([str(ROOT / "pretty-wallpaper"), slideshow.OPTION])
+        yield from until(lambda: second.poll() is not None)
+        results["second start"] = [second.returncode, window.get_visible()]
+        application.activate()
+        yield from wait(0.3)
+        results["back"] = [window.get_visible(), len(window.grid.images)]
+        # Temporary mode is not possible: no endless attempts.
+        toggle.clicked()
+        window.panel.switches["temporary"].set_active(True)
+        with mock.patch.object(temporary, "schedule", side_effect=OSError("full")) as schedule:
+            toggle.clicked()
+            yield from wait(1)
+            results["attempts"] = schedule.call_count
+        toggle.clicked()
+        # The second half of a double click on the folder symbol hits nothing.
+        grid = window.grid
+        window._toggle_favorite(images + "/x.png")
+        window.open_folder("favorites:")
+        yield from until(lambda: grid.heart_positions)
+        event = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        event.button.button, event.button.time = 1, 1000
+        event.button.x, event.button.y = (value + add for value, add in zip(grid.heart_positions[0], (15, 50)))
+        grid._on_button_press(grid, event.button)
+        yield from until(lambda: grid.heart_positions)
+        event.button.time = 1100
+        results["double"] = [window._folder == images, grid._on_button_press(grid, event.button)]
+        event.button.time = 9000
+        results["double"].append(grid._on_button_press(grid, event.button))
+        # The folder is not in the tree: moving the focus must not open another one.
+        window.show_in_folder(str(base / ".hidden" / "x.png"))
+        yield from wait(0.3)
+        for _index in range(8):
+            window.child_focus(Gtk.DirectionType.TAB_FORWARD)
+            yield
+        results["hidden"] = window._folder == str(base / ".hidden")
+        window.close()
+
+    running = []
+
+    def step():
+        window = application._window
+        if not running:
+            if not window or not window.grid.images:
+                return GLib.SOURCE_CONTINUE
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(5, step)
+    application.run([])
+    print(json.dumps(results))
+
+
 def child_help():
     """Open the help window with F1, twice, and close it with Escape. Then open the About dialog."""
     signal.alarm(20)
@@ -680,6 +820,24 @@ class Ui(unittest.TestCase):
             settings = json.loads((profile / "config/pretty-wallpaper/settings.json").read_text())
             self.assertEqual((settings["slideshow"], settings["slideshow_interval"]), ("", 5))
 
+    def test_slideshow_robust(self):
+        def image(profile):
+            return (profile / "images/x.png").read_bytes()
+        more = {"broken/a.png": lambda _profile: b"broken", "empty/a.txt": lambda _profile: b"",
+                ".hidden/x.png": image}
+        with self.run_child("child_slideshow_robust", "{profile}", more_files=more) as (_profile, results):
+            self.assertEqual(results["empty"], [False, False])
+            self.assertEqual(results["foreign"], ["", "file:///b.png"])
+            self.assertEqual(results["stopped"], [None, "file:///b.png"])
+            self.assertTrue(results["chosen"])
+            self.assertTrue(results["not blocked"])
+            self.assertEqual(results["error"], [True, True, False, True])
+            self.assertEqual(results["second start"], [0, False])
+            self.assertEqual(results["back"], [True, 2])
+            self.assertEqual(results["attempts"], 1)
+            self.assertEqual(results["double"], [True, True, False])
+            self.assertTrue(results["hidden"])
+
     def test_robust(self):
         with self.run_child("child_robust", "{profile}") as (profile, results):
             self.assertEqual(results["back"], ["red.png", True])
@@ -739,6 +897,8 @@ if __name__ == "__main__":
         child_favorite_folders()
     elif sys.argv[1:2] == ["child_favorite_image"]:
         child_favorite_image()
+    elif sys.argv[1:2] == ["child_slideshow_robust"]:
+        child_slideshow_robust()
     elif sys.argv[1:2] == ["child_slideshow"]:
         child_slideshow()
     elif sys.argv[1:2] == ["child_robust"]:

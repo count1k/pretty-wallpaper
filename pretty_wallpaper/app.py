@@ -39,7 +39,7 @@ class Window(Gtk.ApplicationWindow):
         self.background = False     # hidden, because only the slideshow is running
         self.slideshow = Slideshow(self.config, self._next_slide)
         self._slide = None          # requested image, if the slideshow has chosen it
-        self._listing = False       # looking for the next image of the slideshow
+        self._listing = None        # identifies the current search for the next slide
         self._build()
 
         self._watch = desktop.watch_wallpaper(self._on_wallpaper_changed)
@@ -54,14 +54,13 @@ class Window(Gtk.ApplicationWindow):
         self.open_folder(folder)
         self.sidebar.reveal(folder)
         self.slideshow.resume()
-        if self.slideshow.folder:
-            self._update_autostart()  # the app may have been moved
+        self._update_autostart()  # the app may have been moved, or the settings are gone
+        self.connect("destroy", self._on_destroy)
 
     # --- Widgets -------------------------------------------------------------
 
     def _build(self):
-        # Without a selection, a tree selects its first row when it gets the focus. At the start,
-        # this would open the favorites instead of the last folder, see open_folder().
+        # Not before a folder is selected, see Sidebar.show_folder().
         self.sidebar = Sidebar(self.favorite_folders, can_focus=False)
         self.sidebar.connect("folder-selected", lambda _view, folder: self.open_folder(folder))
         self.sidebar.connect("heart-clicked", lambda _view, path: self._toggle_favorite_folder(path))
@@ -173,11 +172,11 @@ class Window(Gtk.ApplicationWindow):
         is_favorites = folder == favorites.FOLDER
         self.grid.show_folder_symbol = is_favorites
         self.random_button.set_sensitive(False)
-        self._update_slideshow()
         paths = list(self.favorites) if is_favorites else []
         name = self._folder_name(folder)
         self._folder_label.set_text(name)
         self.grid.set_images([])
+        self._update_slideshow()
         self._show_message(_("Loading…"))
 
         def work():
@@ -213,7 +212,6 @@ class Window(Gtk.ApplicationWindow):
                     self.grid.grab_focus()
             if not self.sidebar.get_can_focus():
                 self.grid.grab_focus()
-                self.sidebar.set_can_focus(True)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, daemon=True).start()
@@ -225,8 +223,8 @@ class Window(Gtk.ApplicationWindow):
     def show_in_folder(self, path):
         """Open the folder of an image, here and in the tree."""
         folder = os.path.dirname(path)
-        self.open_folder(folder, select=path)
         self.sidebar.show_folder(folder)
+        self.open_folder(folder, select=path)
 
     def _toggle_favorite(self, path):
         # In the favorites folder, the image stays visible until the folder is opened again:
@@ -250,10 +248,11 @@ class Window(Gtk.ApplicationWindow):
 
     # --- Wallpaper -----------------------------------------------------------
 
-    def choose(self, path):
+    def choose(self, path, is_slide=False):
         self._requested = path
-        self._slide = None
-        self._error.hide()
+        self._slide = path if is_slide else None
+        if not is_slide:
+            self._error.hide()
         self.panel.set_busy(True)
         self._update_current()
         values = self.panel.values()
@@ -277,6 +276,7 @@ class Window(Gtk.ApplicationWindow):
         if self.slideshow.folder:
             self._stop_slideshow()
             return
+        self._listing = None
         self.slideshow.start(self._folder)
         self.config.save()
         self._update_autostart()
@@ -287,6 +287,7 @@ class Window(Gtk.ApplicationWindow):
         if not self.slideshow.folder:
             return
         self.slideshow.stop()
+        self._listing = None    # a folder on a network drive may block for a long time
         if self._slide:
             self._stop_request()
         self.config.save()
@@ -315,7 +316,7 @@ class Window(Gtk.ApplicationWindow):
         """Look for the next image. New files are included, and the folder may be unavailable."""
         if self._requested or self._listing:
             return
-        self._listing = True
+        self._listing = number = object()
         folder = self.slideshow.folder
         paths = list(self.favorites) if folder == favorites.FOLDER else None
 
@@ -327,14 +328,18 @@ class Window(Gtk.ApplicationWindow):
             GLib.idle_add(done, result)
 
         def done(images):
-            self._listing = False
-            if folder != self.slideshow.folder or self._requested:
-                return GLib.SOURCE_REMOVE
+            if number is not self._listing:
+                return GLib.SOURCE_REMOVE  # stopped in the meantime
+            self._listing = None
+            if self._requested or not self.slideshow.is_due():
+                return GLib.SOURCE_REMOVE  # the user has chosen an image in the meantime
             current = self.config["source"] if self._shows_own_wallpaper() else None
             path = self._shuffle.pick((image.path for image in images), current)
             if path:
-                self.choose(path)
-                self._slide = path
+                self.choose(path, is_slide=True)
+            elif images:    # there is only this one
+                self.slideshow.restart_interval()
+                self.config.save()
             else:
                 self.slideshow.retry_later()
             return GLib.SOURCE_REMOVE
@@ -350,10 +355,10 @@ class Window(Gtk.ApplicationWindow):
 
     def _on_wallpaper_changed(self):
         """Called for every change, by this app or by another program."""
-        if (self.config["output"] and not self._shows_own_wallpaper()
-                and not self._is_generated(desktop.current_wallpaper_uri())):
-            # Another program has replaced the wallpaper of this app: "Back" returns to it.
-            self.config["previous"] = {"source": self.config["source"]}
+        if not self._is_generated(desktop.current_wallpaper_uri()):
+            if self.config["output"]:
+                # Another program has replaced the wallpaper of this app: "Back" returns to it.
+                self.config["previous"] = {"source": self.config["source"]}
             self._stop_slideshow()
         self._update_current()
 
@@ -437,13 +442,13 @@ class Window(Gtk.ApplicationWindow):
     def _restore(self, entry):
         """Set a wallpaper that does not come from this app. `entry`: see desktop.snapshot()."""
         self._stop_request()
+        self._stop_slideshow()
         if entry == desktop.snapshot():
             return
         file = Gio.File.new_for_uri(entry["uri"])
         if file.get_path() and not file.query_exists():
             self._show_error(_("The previous wallpaper no longer exists."), file.get_path())
             return
-        self._stop_slideshow()
         self._remember_current()
         self.config["source"] = self.config["output"] = ""
         self.config.save()
@@ -509,7 +514,7 @@ class Window(Gtk.ApplicationWindow):
         self.config.save()
         # Never replace a wallpaper that does not come from this app.
         if self._requested:
-            self.choose(self._requested)
+            self.choose(self._requested, is_slide=self._requested == self._slide)
         elif own_source and changed:
             self.choose(own_source)
         else:
@@ -547,7 +552,7 @@ class Window(Gtk.ApplicationWindow):
         self._renderer.keep_only(output)
 
     def _on_wallpaper_ready(self, source, output):
-        self._requested = self._slide = None
+        self._requested = None
         self.panel.set_busy(False)
         is_temporary = output.parent == temporary.TEMPORARY_DIR
         if is_temporary:
@@ -557,6 +562,7 @@ class Window(Gtk.ApplicationWindow):
                 output.unlink(missing_ok=True)
                 self._on_wallpaper_error(source, str(error))
                 return
+        self._slide = None
         self._remember_current(source)
         desktop.set_wallpaper(output)
         if not is_temporary:
@@ -584,8 +590,8 @@ class Window(Gtk.ApplicationWindow):
         # File names may contain invalid characters.
         self._error_label.set_text(f"{title}\n{message}".encode("utf-8", "replace").decode("utf-8"))
         self._error.show()
-        if self.closing:
-            self.closing = False
+        if self.closing or self.background:
+            self.closing = self.background = False
             self.present()
 
     # --- Other events --------------------------------------------------------
@@ -631,6 +637,16 @@ class Window(Gtk.ApplicationWindow):
                 return Gdk.EVENT_STOP
         return Gdk.EVENT_PROPAGATE
 
+    def return_from_background(self):
+        """The window may have been hidden for a long time, maybe since the login."""
+        self.background = False
+        self.sidebar.update_roots()
+        self.sidebar.show_folder(self._folder)
+        self.open_folder(self._folder)
+
+    def _on_destroy(self, _window):
+        self._folder = None     # ignore the result of open_folder()
+
     def _on_delete(self, *_args):
         self.config["folder"] = self._folder
         if not self.is_maximized():
@@ -674,7 +690,9 @@ class App(Gtk.Application):
                 if not window.slideshow.folder:
                     window.destroy()
                 return
-        window.closing = window.background = False
+        window.closing = False
+        if window.background:
+            window.return_from_background()
         window.present()
 
     def _on_destroy(self, _window):
@@ -688,4 +706,10 @@ def main():
     if data.is_dir():  # started from the project: the icon may not be installed
         Gtk.IconTheme.get_default().append_search_path(str(data))
     signal.signal(signal.SIGINT, signal.SIG_DFL)
-    return App(background=OPTION in sys.argv[1:]).run(sys.argv[:1])
+    background = OPTION in sys.argv[1:]
+    app = App(background)
+    if background:
+        app.register(None)
+        if app.get_is_remote():     # running already: do not open its window
+            return 0
+    return app.run(sys.argv[:1])

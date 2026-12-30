@@ -91,6 +91,7 @@ settings, because the current one is deleted too. This also ends the slideshow. 
 
 ```
 rm -r ~/.config/pretty-wallpaper ~/.local/share/pretty-wallpaper
+rm -f ~/.config/autostart/pretty-wallpaper-restore.desktop ~/.config/autostart/pretty-wallpaper-slideshow.desktop
 ```
 
 Your original images and the wallpapers that you have saved permanently are not affected.
@@ -98,7 +99,8 @@ Your original images and the wallpapers that you have saved permanently are not 
 ## Good to know
 
 - While the slideshow is running, the app stays active without a window. Open it again to stop the
-  slideshow. It also ends if the wallpaper is changed by another program.
+  slideshow. It also ends if the wallpaper is changed by another program. After an update of the app,
+  the old version stays active until you log out, or until you stop the slideshow and close the window.
 - With several monitors, all of them show the same wallpaper. It is made for the primary monitor.
 - Setting a wallpaper turns off the slideshow of Cinnamon, which would replace it otherwise.
 - "Only until restart" also forgets the previous image and the last folder. Thumbnails stay in the cache

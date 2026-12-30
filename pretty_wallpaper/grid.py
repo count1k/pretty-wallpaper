@@ -135,6 +135,7 @@ class ImageGrid(Gtk.IconView):
         self.loader = ThumbnailLoader(self.queue_draw)
         self.dimensions = LazyLoader(files.dimensions, self.queue_draw, workers=2, limit=20000)
         self._timer = 0
+        self._folder_time = None        # of the last click on a folder symbol
 
         self._thumbnail = _ThumbnailCell(self)
         self._label = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, xalign=0.5)
@@ -250,11 +251,17 @@ class ImageGrid(Gtk.IconView):
 
     def _on_button_press(self, _view, event):
         """A click on a symbol must not choose the image as wallpaper."""
+        # The second half of a double click on the folder symbol could hit an image in the new folder.
+        double_click = self.get_settings().get_property("gtk-double-click-time")
+        if self._folder_time is not None and 0 <= event.time - self._folder_time <= double_click:
+            return Gdk.EVENT_STOP
         index, signal = self._symbol_at(event.x, event.y)
         if event.button != Gdk.BUTTON_PRIMARY or not signal:
             return Gdk.EVENT_PROPAGATE
         # A double click also sends two single clicks, which have been handled already.
         if event.type == Gdk.EventType.BUTTON_PRESS:
+            if signal == "folder-clicked":
+                self._folder_time = event.time
             self.emit(signal, self.images[index].path)
         return Gdk.EVENT_STOP
 

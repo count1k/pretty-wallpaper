@@ -18,7 +18,7 @@ BLUR_WORK_WIDTH = 320      # the blur is computed on a small copy, which is much
 
 SIZES = (
     "normal",           # as large as possible, but never enlarged
-    "three_quarters",   # at most 3/4 of the free width and height, small images are enlarged
+    "three_quarters",   # at most 3/4 of the width and height of the screen, small images are enlarged
     "max",              # as large as possible, small images are enlarged
 )
 HUGE = 100_000_000         # pixels; larger images are reduced to save memory
