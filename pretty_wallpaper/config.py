@@ -14,6 +14,7 @@ CONFIG_FILE = Path(GLib.get_user_config_dir()) / NAME / "settings.json"
 SESSION_FILE = Path(GLib.get_user_runtime_dir()) / NAME / "session.json"
 WALLPAPER_DIR = Path(GLib.get_user_data_dir()) / NAME
 
+PANEL_MODES = "no", "yes", "centered"
 DEFAULTS = {
     "folder": "",            # empty: pictures folder
     "thumbnail_size": 256,
@@ -22,7 +23,7 @@ DEFAULTS = {
     "color": [0, 0, 0],
     "size": "normal",        # one of imaging.SIZES
     "grayscale": False,
-    "avoid_panel": True,     # keep the image clear of the panel
+    "avoid_panel": "yes",    # keep the image clear of the panel, one of PANEL_MODES
     "window": [1280, 760],
     "temporary": False,      # wallpapers disappear at the end of the session
     "source": "",            # original image of the current wallpaper
@@ -62,6 +63,8 @@ class Config:
         self._migrate(stored)
         if stored.get("size") not in SIZES:
             stored.pop("size", None)
+        if stored.get("avoid_panel") not in PANEL_MODES:
+            stored.pop("avoid_panel", None)
         # Ignore unknown keys and values of the wrong type, e.g. after manual edits.
         return {key: value for key, value in stored.items()
                 if key in DEFAULTS and self._valid(value, DEFAULTS[key])}
@@ -71,6 +74,8 @@ class Config:
         """Convert settings of version 0.1 from before the first release."""
         if stored.get("enlarge") is True:
             stored.setdefault("size", "max")
+        if isinstance(stored.get("avoid_panel"), bool):
+            stored["avoid_panel"] = "yes" if stored["avoid_panel"] else "no"
         history = stored.pop("history", None)
         if isinstance(history, list) and history:
             stored.setdefault("previous", history[-1])

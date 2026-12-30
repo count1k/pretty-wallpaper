@@ -210,7 +210,8 @@ class Window(Gtk.ApplicationWindow):
         self.panel.set_busy(True)
         self._update_current()
         values = self.panel.values()
-        margins = desktop.panel_margins() if values.pop("avoid_panel") else (0, 0, 0, 0)
+        mode = values.pop("avoid_panel")
+        margins = (0, 0, 0, 0) if mode == "no" else desktop.panel_margins(mode == "centered")
         values["color"] = tuple(values["color"])
         folder = temporary.TEMPORARY_DIR if values.pop("temporary") else WALLPAPER_DIR
         self._renderer.request(folder, path, Options(**values), margins)

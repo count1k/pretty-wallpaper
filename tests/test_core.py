@@ -168,6 +168,24 @@ class Files(unittest.TestCase):
             config.save()
             self.assertNotIn("history", file.read_text())
 
+    def test_config_panel(self):
+        file = self.folder / "settings.json"
+        for stored, mode in ((True, "yes"), (False, "no"), ("centered", "centered"), ("x", "yes"), ([], "yes")):
+            file.write_text(json.dumps({"avoid_panel": stored}))
+            self.assertEqual(Config(file)["avoid_panel"], mode, stored)
+
+    def test_panel_margins(self):
+        from types import SimpleNamespace as Box
+        from unittest import mock
+
+        from pretty_wallpaper import desktop
+        screen = Box(x=100, y=0, width=1000, height=500)
+        free = Box(x=100, y=0, width=900, height=450)      # panels on the right and at the bottom
+        monitor = Box(get_geometry=lambda: screen, get_workarea=lambda: free)
+        with mock.patch.object(desktop, "_primary_monitor", lambda: monitor):
+            self.assertEqual(desktop.panel_margins(), (0, 0, 0.1, 0.1))
+            self.assertEqual(desktop.panel_margins(centered=True), (0.1, 0.1, 0.1, 0.1))
+
     def test_config_temporary(self):
         file, session = self.folder / "settings.json", self.folder / "run" / "session.json"
         standard = {"uri": "file:///mint.jpg", "options": "zoom", "slideshow": False}

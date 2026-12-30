@@ -35,9 +35,10 @@ def primary_monitor_size():
     return (geometry.width, geometry.height) if geometry and geometry.width else (16, 9)
 
 
-def panel_margins():
+def panel_margins(centered=False):
     """Space taken by panels on the main screen: left, top, right, bottom, as fractions of its size.
 
+    `centered` adds the same space on the opposite side, for an image in the center of the screen.
     Cinnamon reserves no space for panels that hide automatically. Main thread only.
     """
     monitor = _primary_monitor()
@@ -49,7 +50,12 @@ def panel_margins():
                (screen.x + screen.width - free.x - free.width) / screen.width,
                (screen.y + screen.height - free.y - free.height) / screen.height)
     # Nonsense values, e.g. while screens are being reconfigured, must not break the image.
-    return margins if all(0 <= margin < 0.4 for margin in margins) else (0, 0, 0, 0)
+    if not all(0 <= margin < 0.4 for margin in margins):
+        return 0, 0, 0, 0
+    if centered:
+        horizontal, vertical = max(margins[0::2]), max(margins[1::2])
+        return horizontal, vertical, horizontal, vertical
+    return margins
 
 
 def current_wallpaper_uri():

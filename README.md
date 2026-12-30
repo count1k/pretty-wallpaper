@@ -31,7 +31,8 @@ All options apply immediately to the current wallpaper, if it was set with this 
 | Size: 3/4 | At most three quarters of the free width and height |
 | Size: Max | As large as possible |
 | Shadow | Drop shadow around the image |
-| Keep panel clear | Fits the image into the area that is not covered by the panel |
+| Keep panel clear: Yes | Fits the image into the area that is not covered by the panel |
+| Keep panel clear: Centered | Also keeps the same space free on the opposite side, so that the image is in the center of the screen |
 | Black and white | Image and background, with automatic contrast |
 
 3/4 and Max enlarge small images up to twice their size, with sharpened edges.

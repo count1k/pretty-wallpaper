@@ -53,7 +53,8 @@ class Panel(Gtk.ScrolledWindow):
     def __init__(self, config):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.switches = {}
-        self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        self.choices = {}   # option: {value: button}
+        self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         self._box.set_size_request(WIDTH, -1)
         self.add(self._box)
         self._build_current(config)
@@ -132,35 +133,43 @@ class Panel(Gtk.ScrolledWindow):
         self._color_row = self._add_row(_("_Color"), self.color_button)
 
         self._add_heading(_("Image"))
-        self._add_sizes(config["size"])
+        self._add_choices(config, "size", _("Size"), (
+            ("normal", _("Normal"), _("As large as possible, but small images are not enlarged")),
+            ("three_quarters", _("3/4"),
+             _("At most three quarters of the screen, small images are enlarged up to twice the size")),
+            ("max", _("Max"), _("As large as possible, small images are enlarged up to twice the size"))))
         self._add_switch(config, "shadow", _("_Shadow"))
-        self._add_switch(
-            config, "avoid_panel", _("Keep _panel clear"),
-            _("Shrink images that would be covered by the panel, unless it hides automatically"))
+        self._add_choices(config, "avoid_panel", _("Keep panel clear"), (
+            ("no", _("No"), None),
+            ("yes", _("Yes"),
+             _("Shrink images that would be covered by the panel, unless it hides automatically")),
+            ("centered", _("Centered"),
+             _("Keep the same space free on the opposite side, so that the image is centered on the screen"))),
+            below=True)
         self._add_switch(config, "grayscale", _("Black and _white"),
                          _("With more contrast. Applies to the image and the background"))
 
-    def _add_sizes(self, active):
+    def _add_choices(self, config, name, text, choices, below=False):
+        """Linked buttons for (value, label, tooltip), next to the text or below it."""
         buttons = Gtk.Box()
         buttons.get_style_context().add_class("linked")
-        self.size_buttons = {}
+        self.choices[name] = {}
         group = None
-        for size, text, tooltip in (
-                ("normal", _("Normal"), _("As large as possible, but small images are not enlarged")),
-                ("three_quarters", _("3/4"),
-                 _("At most three quarters of the screen, small images are enlarged up to twice the size")),
-                ("max", _("Max"),
-                 _("As large as possible, small images are enlarged up to twice the size"))):
-            button = Gtk.RadioButton(label=text, tooltip_text=tooltip, draw_indicator=False, group=group)
+        for value, label, tooltip in choices:
+            button = Gtk.RadioButton(label=label, tooltip_text=tooltip, draw_indicator=False, group=group)
             group = group or button
-            self.size_buttons[size] = button
-            buttons.pack_start(button, False, False, 0)
-        self.size_buttons[active].set_active(True)
-        for button in self.size_buttons.values():
-            button.connect("toggled", self._on_size_toggled)
-        self._add_row(_("Size"), buttons)
+            self.choices[name][value] = button
+            buttons.pack_start(button, below, below, 0)
+        self.choices[name][config[name]].set_active(True)
+        for button in self.choices[name].values():
+            button.connect("toggled", self._on_choice_toggled)
+        if below:
+            self._box.pack_start(Gtk.Label(label=text, xalign=0), False, False, 0)
+            self._box.pack_start(buttons, False, False, 0)
+        else:
+            self._add_row(text, buttons)
 
-    def _on_size_toggled(self, button):
+    def _on_choice_toggled(self, button):
         if button.get_active():  # the other button of the pair reports as well
             self._on_changed()
 
@@ -183,7 +192,8 @@ class Panel(Gtk.ScrolledWindow):
         """Return all options, with the names and types of the configuration."""
         rgba = self.color_button.get_rgba()
         values = {name: switch.get_active() for name, switch in self.switches.items()}
-        values["size"] = next(size for size, button in self.size_buttons.items() if button.get_active())
+        for name, buttons in self.choices.items():
+            values[name] = next(value for value, button in buttons.items() if button.get_active())
         values["color"] = [round(value * 255) for value in (rgba.red, rgba.green, rgba.blue)]
         return values
 

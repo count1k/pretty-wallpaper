@@ -2,14 +2,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:09+0100\n"
+"POT-Creation-Date: 2026-12-30 12:19+0100\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pretty_wallpaper/app.py:111 pretty_wallpaper/help.py:53
+#: pretty_wallpaper/app.py:111 pretty_wallpaper/help.py:55
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr "Küçük resim boyutu (Ctrl + fare tekerleği)"
 
@@ -18,7 +18,7 @@ msgid "About"
 msgstr "Hakkında"
 
 #: pretty_wallpaper/app.py:116 pretty_wallpaper/app.py:123
-#: pretty_wallpaper/help.py:55 pretty_wallpaper/help.py:63
+#: pretty_wallpaper/help.py:57 pretty_wallpaper/help.py:65
 msgid "Help"
 msgstr "Yardım"
 
@@ -62,23 +62,23 @@ msgstr "{} kullanılamıyor"
 msgid "The favorites could not be saved."
 msgstr "Favoriler kaydedilemedi."
 
-#: pretty_wallpaper/app.py:304
+#: pretty_wallpaper/app.py:305
 msgid "The previous wallpaper no longer exists."
 msgstr "Önceki duvar kâğıdı artık yok."
 
-#: pretty_wallpaper/app.py:328 pretty_wallpaper/app.py:346
+#: pretty_wallpaper/app.py:329 pretty_wallpaper/app.py:347
 msgid "The wallpaper could not be saved."
 msgstr "Duvar kâğıdı kaydedilemedi."
 
-#: pretty_wallpaper/app.py:352
+#: pretty_wallpaper/app.py:353
 msgid "Saved in {}"
 msgstr "Kaydedildiği yer: {}"
 
-#: pretty_wallpaper/app.py:395
+#: pretty_wallpaper/app.py:396
 msgid "Could not create the wallpaper from “{}”."
 msgstr "“{}” dosyasından duvar kâğıdı oluşturulamadı."
 
-#: pretty_wallpaper/app.py:459
+#: pretty_wallpaper/app.py:460
 msgid "Pretty Wallpaper needs the Cinnamon desktop."
 msgstr "Pretty Wallpaper için Cinnamon masaüstü gerekir."
 
@@ -102,8 +102,8 @@ msgstr ""
 "Bir resmin üzerindeki veya bir klasörün sağındaki kalbe tıklayın. "
 "Favorileriniz klasör ağacının en üstündedir."
 
-#: pretty_wallpaper/help.py:29 pretty_wallpaper/help.py:50
-#: pretty_wallpaper/panel.py:90
+#: pretty_wallpaper/help.py:29 pretty_wallpaper/help.py:52
+#: pretty_wallpaper/panel.py:91
 msgid "Back"
 msgstr "Geri"
 
@@ -115,8 +115,8 @@ msgstr ""
 "Geçerli ve önceki duvar kâğıdı arasında geçiş yapar; önceki bu uygulamayla "
 "ayarlanmamış olsa bile."
 
-#: pretty_wallpaper/help.py:32 pretty_wallpaper/help.py:52
-#: pretty_wallpaper/panel.py:94
+#: pretty_wallpaper/help.py:32 pretty_wallpaper/help.py:54
+#: pretty_wallpaper/panel.py:95
 msgid "Save permanently"
 msgstr "Kalıcı kaydet"
 
@@ -128,7 +128,7 @@ msgstr ""
 "Hazır duvar kâğıdının bir kopyasını resimler klasörünüze kaydeder. Aksi "
 "halde yalnızca geçerli duvar kâğıdı saklanır."
 
-#: pretty_wallpaper/help.py:35 pretty_wallpaper/panel.py:104
+#: pretty_wallpaper/help.py:35 pretty_wallpaper/panel.py:105
 msgid "Only until _restart"
 msgstr "Yeniden _başlatana dek"
 
@@ -153,38 +153,38 @@ msgstr ""
 "Seçenekler, bu uygulamayla ayarlanmışsa geçerli duvar kâğıdına hemen "
 "uygulanır."
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:127
+#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:128
 msgid "Blurred copy of the image, instead of a plain color"
 msgstr "Düz renk yerine resmin bulanık kopyası"
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:126
+#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:127
 msgid "_Blurred"
 msgstr "B_ulanık"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:137
 msgid "As large as possible, but small images are not enlarged"
 msgstr "Olabildiğince büyük, ancak küçük resimler büyütülmez"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:137
 msgid "Normal"
 msgstr "Normal"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:150
+#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:138
 msgid "3/4"
 msgstr "3/4"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:151
+#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:139
 msgid ""
 "At most three quarters of the screen, small images are enlarged up to twice "
 "the size"
 msgstr ""
 "Ekranın en fazla dörtte üçü, küçük resimler en çok iki katına büyütülür"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:153
+#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:140
 msgid "As large as possible, small images are enlarged up to twice the size"
 msgstr "Olabildiğince büyük, küçük resimler en çok iki katına büyütülür"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:152
+#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:140
 msgid "Max"
 msgstr "En çok"
 
@@ -192,49 +192,60 @@ msgstr "En çok"
 msgid "Drop shadow around the image"
 msgstr "Resmin çevresinde gölge"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:136
+#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:141
 msgid "_Shadow"
 msgstr "_Gölge"
 
-#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:138
-msgid "Keep _panel clear"
-msgstr "_Paneli açık bırak"
+#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:142
+msgid "Keep panel clear"
+msgstr "Paneli açık bırak"
 
-#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:139
+#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:145
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
 msgstr "Panel otomatik gizlenmiyorsa, panelin örteceği resimleri küçültür"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:140
+#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:146
+msgid "Centered"
+msgstr "Ortala"
+
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:147
+msgid ""
+"Keep the same space free on the opposite side, so that the image is centered "
+"on the screen"
+msgstr ""
+"Resim ekranın ortasında dursun diye karşı tarafta da aynı boşluğu bırakır"
+
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:149
 msgid "Black and _white"
 msgstr "_Siyah beyaz"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:141
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:150
 msgid "With more contrast. Applies to the image and the background"
 msgstr "Daha yüksek karşıtlıkla. Resme ve arka plana uygulanır"
 
-#: pretty_wallpaper/help.py:48
+#: pretty_wallpaper/help.py:50
 msgid "Keyboard shortcuts"
 msgstr "Klavye kısayolları"
 
-#: pretty_wallpaper/help.py:49
+#: pretty_wallpaper/help.py:51
 msgid "Select an image. After a short pause, it becomes the wallpaper"
 msgstr "Bir resim seçer. Kısa bir aradan sonra duvar kâğıdı olur"
 
-#: pretty_wallpaper/help.py:51
+#: pretty_wallpaper/help.py:53
 msgid "Add the selected image or folder to the favorites, or remove it"
 msgstr "Seçili resmi veya klasörü favorilere ekler ya da çıkarır"
 
-#: pretty_wallpaper/help.py:54
+#: pretty_wallpaper/help.py:56
 msgid "Reload the folder"
 msgstr "Klasörü yeniden yükler"
 
-#: pretty_wallpaper/help.py:56
+#: pretty_wallpaper/help.py:58
 msgid "Good to know"
 msgstr "Bilmekte fayda var"
 
-#: pretty_wallpaper/help.py:57
+#: pretty_wallpaper/help.py:59
 msgid ""
 "With several monitors, all of them show the same wallpaper. It is made for "
 "the primary monitor. Setting a wallpaper turns off the slideshow of Cinnamon."
@@ -242,24 +253,24 @@ msgstr ""
 "Birden çok monitörde hepsi, birincil monitör için oluşturulan aynı duvar "
 "kâğıdını gösterir. Duvar kâğıdı ayarlamak Cinnamon slayt gösterisini kapatır."
 
-#: pretty_wallpaper/help.py:106
+#: pretty_wallpaper/help.py:108
 msgid "Browse your images and set them as pretty wallpapers"
 msgstr "Resimlerinize göz atın ve onları güzel duvar kâğıtları yapın"
 
-#: pretty_wallpaper/panel.py:77
+#: pretty_wallpaper/panel.py:78
 msgid "Current wallpaper"
 msgstr "Geçerli duvar kâğıdı"
 
-#: pretty_wallpaper/panel.py:92
+#: pretty_wallpaper/panel.py:93
 msgid "Back to the previous wallpaper. Click again to return (Alt + Left)"
 msgstr ""
 "Önceki duvar kâğıdına dön. Geri geçmek için yeniden tıklayın (Alt + Sol)"
 
-#: pretty_wallpaper/panel.py:96
+#: pretty_wallpaper/panel.py:97
 msgid "Save the current wallpaper in your pictures folder (Ctrl + S)"
 msgstr "Geçerli duvar kâğıdını resimler klasörünüze kaydet (Ctrl + S)"
 
-#: pretty_wallpaper/panel.py:105
+#: pretty_wallpaper/panel.py:106
 msgid ""
 "Keep the wallpaper only in memory. After the next login, the previous one is "
 "back"
@@ -267,35 +278,43 @@ msgstr ""
 "Duvar kâğıdını yalnızca bellekte tut. Sonraki oturum açılışında önceki geri "
 "gelir"
 
-#: pretty_wallpaper/panel.py:107
+#: pretty_wallpaper/panel.py:108
 msgid "Afterwards:"
 msgstr "Sonrasında:"
 
-#: pretty_wallpaper/panel.py:125
+#: pretty_wallpaper/panel.py:126
 msgid "Background"
 msgstr "Arka plan"
 
-#: pretty_wallpaper/panel.py:130
+#: pretty_wallpaper/panel.py:131
 msgid "Background color"
 msgstr "Arka plan rengi"
 
-#: pretty_wallpaper/panel.py:132
+#: pretty_wallpaper/panel.py:133
 msgid "_Color"
 msgstr "_Renk"
 
-#: pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/panel.py:135
 msgid "Image"
 msgstr "Resim"
 
-#: pretty_wallpaper/panel.py:161
+#: pretty_wallpaper/panel.py:136
 msgid "Size"
 msgstr "Boyut"
 
-#: pretty_wallpaper/panel.py:201
+#: pretty_wallpaper/panel.py:143
+msgid "No"
+msgstr "Hayır"
+
+#: pretty_wallpaper/panel.py:144
+msgid "Yes"
+msgstr "Evet"
+
+#: pretty_wallpaper/panel.py:211
 msgid "Creating wallpaper…"
 msgstr "Duvar kâğıdı oluşturuluyor…"
 
-#: pretty_wallpaper/panel.py:213
+#: pretty_wallpaper/panel.py:223
 msgid "Click to restore this wallpaper now"
 msgstr "Bu duvar kâğıdını şimdi geri yüklemek için tıklayın"
 

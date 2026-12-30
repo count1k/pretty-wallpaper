@@ -42,8 +42,10 @@ def _content():
         (_("3/4"), _("At most three quarters of the screen, small images are enlarged up to twice the size")),
         (_("Max"), _("As large as possible, small images are enlarged up to twice the size")),
         (_plain(_("_Shadow")), _("Drop shadow around the image")),
-        (_plain(_("Keep _panel clear")),
+        (_("Keep panel clear"),
          _("Shrink images that would be covered by the panel, unless it hides automatically")),
+        (_("Centered"),
+         _("Keep the same space free on the opposite side, so that the image is centered on the screen")),
         (_plain(_("Black and _white")), _("With more contrast. Applies to the image and the background")))
     yield _("Keyboard shortcuts"), None, (
         ("← ↑ ↓ →", _("Select an image. After a short pause, it becomes the wallpaper")),

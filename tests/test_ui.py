@@ -23,7 +23,7 @@ def child():
     from gi.repository import GLib
 
     from pretty_wallpaper import app, desktop
-    desktop.panel_margins = lambda: (0, 0, 0, 0.1)  # there is no panel on the test display
+    desktop.panel_margins = lambda centered: (0, 0.1 * centered, 0, 0.1)  # there is no panel on the test display
     application = app.App()
     results = []
 
@@ -37,6 +37,12 @@ def child():
             results.append(desktop.current_wallpaper_uri())
             window.panel.switches["blur"].set_active(False)
             window.panel.switches["shadow"].set_active(False)
+        elif done and len(results) == 2:
+            from PIL import Image
+            results.append(desktop.current_wallpaper_uri())
+            with Image.open(window.config["output"]) as image:
+                results.append([image.getpixel((640, y)) for y in (0, 719, 720)])
+            window.panel.choices["avoid_panel"]["centered"].set_active(True)
         elif done:
             results.append(desktop.current_wallpaper_uri())
             window.close()
@@ -417,17 +423,21 @@ class Ui(unittest.TestCase):
 
     def test_choose_and_switch(self):
         from PIL import Image
-        with self.run_child("child") as (profile, (_started, first, last)):
-            self.assertNotEqual(first, last)
+        with self.run_child("child") as (profile, (_started, first, second, pixels, last)):
+            self.assertEqual(len({first, second, last}), 3)
+            self.assertEqual(pixels, [[255, 0, 0], [255, 0, 0], [0, 0, 0]])
             files = list((profile / "data/pretty-wallpaper").iterdir())
             self.assertEqual([file.as_uri() for file in files], [last])  # old one is deleted
             with Image.open(files[0]) as result:
                 self.assertEqual(result.size, (1280, 800))
                 self.assertEqual(result.getpixel((0, 0)), (0, 0, 0))
+                self.assertEqual(result.getpixel((640, 79)), (0, 0, 0))     # centered
+                self.assertEqual(result.getpixel((640, 80)), (255, 0, 0))
                 self.assertEqual(result.getpixel((640, 719)), (255, 0, 0))
                 self.assertEqual(result.getpixel((640, 720)), (0, 0, 0))
             settings = json.loads((profile / "config/pretty-wallpaper/settings.json").read_text())
-            self.assertEqual((settings["blur"], settings["shadow"]), (False, False))
+            self.assertEqual((settings["blur"], settings["shadow"], settings["avoid_panel"]),
+                             (False, False, "centered"))
 
 
 if __name__ == "__main__":
