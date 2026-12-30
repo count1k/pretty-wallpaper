@@ -184,10 +184,12 @@ def compose(img, size, options=Options(), margins=(0, 0, 0, 0)):
     left, top, right, bottom = margins
     free_width, free_height = width - left - right, height - top - bottom
 
-    # Fit to the free area. Small images are only enlarged on request.
+    # Fit to the free area. Small images are only enlarged on request. Three quarters refer to the
+    # whole screen: an image of this size is only reduced if it does not fit into the free area.
     limit = 1 if options.size == "normal" else MAX_ENLARGEMENT
     share = 0.75 if options.size == "three_quarters" else 1
-    scale = min(share * free_width / img.width, share * free_height / img.height, limit)
+    scale = min(min(share * width, free_width) / img.width,
+                min(share * height, free_height) / img.height, limit)
     fitted = img
     fitted_size = max(1, round(img.width * scale)), max(1, round(img.height * scale))
     if scale < 1:

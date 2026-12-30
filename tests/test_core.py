@@ -123,6 +123,19 @@ class Compose(unittest.TestCase):
         self.assertEqual(result.getpixel((320, 340)), (0, 0, 0))
 
 
+    def test_margins_shrink_only_if_necessary(self):
+        image = Image.new("RGBA", (1280, 720), "red")
+        for name, margins, expected in (
+                ("three_quarters", (0, 0, 0, 20), (480, 270)), ("three_quarters", (0, 20, 0, 20), (480, 270)),
+                ("three_quarters", (0, 0, 0, 90), (480, 270)), ("three_quarters", (0, 0, 0, 120), (427, 240)),
+                ("three_quarters", (200, 0, 0, 0), (440, 248)),
+                ("normal", (0, 0, 0, 20), (604, 340)), ("max", (0, 0, 0, 20), (604, 340))):
+            options = Options(blur=False, shadow=False, color=(0, 0, 255), size=name)
+            red = np.asarray(compose(image, SIZE, options, margins))[..., 0] > 0
+            self.assertEqual((int(red.any(0).sum()), int(red.any(1).sum())), expected, (name, margins))
+            self.assertLess(np.flatnonzero(red.any(1))[-1], SIZE[1] - margins[3])
+
+
 class LoadImage(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

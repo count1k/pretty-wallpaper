@@ -17,6 +17,11 @@
 - **Progress and messages:** the progress is shown on the preview, and messages appear in place of the
   file name.
 
+### Fixed
+
+- **Keep panel clear:** images with the size "3/4" are no longer reduced further if they fit next to the
+  panel anyway.
+
 ## 0.1 (2026-12-30)
 
 First release.

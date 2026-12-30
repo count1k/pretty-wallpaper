@@ -31,10 +31,10 @@ All options apply immediately to the current wallpaper, if it was set with this 
 | Option | Effect |
 |---|---|
 | Size: Normal | As large as possible, but small images are not enlarged |
-| Size: 3/4 | At most three quarters of the free width and height |
+| Size: 3/4 | At most three quarters of the width and height of the screen |
 | Size: Max | As large as possible |
 | Shadow | Drop shadow around the image |
-| Keep panel clear: Yes | Fits the image into the area that is not covered by the panel |
+| Keep panel clear: Yes | Fits the image into the area that is not covered by the panel. It is only reduced if necessary |
 | Keep panel clear: Centered | Also keeps the same space free on the opposite side, so that the image is in the center of the screen |
 | Background: Blurred | Blurred copy of the image |
 | Background: Color | A plain color of your choice |
