@@ -48,7 +48,7 @@ def child():
 
 
 def child_back():
-    """Foreign wallpaper, image 0, other option, image 1. Then go back twice."""
+    """Foreign wallpaper, image 0, back twice, other option, image 1, back twice."""
     signal.alarm(20)
     sys.path.insert(0, str(ROOT))
     from gi.repository import GLib
@@ -62,11 +62,12 @@ def child_back():
     def state():
         window = application.get_active_window()
         return [os.path.basename(window.config["source"]), desktop.snapshot() == before,
-                window.panel.back_button.get_sensitive(), len(window.config["history"])]
+                window.panel.back_button.get_sensitive()]
 
     def steps(window):
         yield
         for action in (lambda: window.choose(window.grid.images[0].path),
+                       window.go_back, window.go_back,
                        lambda: window.panel.switches["shadow"].set_active(False),
                        lambda: window.choose(window.grid.images[1].path),
                        window.go_back, window.go_back):
@@ -113,6 +114,10 @@ def child_temporary():
                    lambda: window.choose(window.grid.images[1].path)]
         if sys.argv[3] == "off":
             actions.append(lambda: temporary.set_active(False))
+        if sys.argv[3] == "restore":
+            # Twice: the second click has no effect. Then back to the image and restore again.
+            actions += [window.panel._after_row.clicked, window.panel._after_row.clicked,
+                        window.go_back, window.panel._after_row.clicked]
         for action in actions:
             action()
             yield
@@ -166,11 +171,10 @@ class Ui(unittest.TestCase):
 
     def test_back(self):
         with self.run_child("child_back", "{profile}/images/x.png") as (profile, results):
-            # source, foreign wallpaper restored, button active, length of the history
-            self.assertEqual(results, [["red.png", False, True, 1], ["red.png", False, True, 1],
-                                       ["x.png", False, True, 2], ["red.png", False, True, 1],
-                                       ["", True, False, 0], ["", True, False, 0]])
-            self.assertEqual(list((profile / "data/pretty-wallpaper").iterdir()), [])
+            # source, foreign wallpaper restored, button active
+            red, blue, foreign = ["red.png", False, True], ["x.png", False, True], ["", True, True]
+            self.assertEqual(results, [red, foreign, red, red, blue, red, blue, blue])
+            self.assertEqual(len(list((profile / "data/pretty-wallpaper").iterdir())), 1)
 
     def gsettings(self, *arguments):
         return subprocess.run(["gsettings", *arguments], env=self.env, check=True,
@@ -209,6 +213,17 @@ class Ui(unittest.TestCase):
             self.gsettings("set", schema, "picture-uri", "file:///other.png")
             self.login(profile)
             self.assertEqual(self.gsettings("get", schema, "picture-uri"), "'file:///other.png'")
+
+    def test_restore_original_by_click(self):
+        schema = "org.cinnamon.desktop.background"
+        with self.run_child("child_temporary", "{profile}/images/x.png", "restore") as (profile, results):
+            original = (profile / "images/x.png").as_uri()
+            uris = [uri for uri, _after in results[2:]]
+            self.assertEqual([uri == original for uri in uris], [False, True, True, False, True])
+            self.assertEqual(self.gsettings("get", schema, "picture-options"), "'centered'")
+            self.assertEqual(self.gsettings("get", schema + ".slideshow", "slideshow-enabled"), "true")
+            self.assertEqual(list((profile / "run/pretty-wallpaper").glob("*.png")), [])
+            self.assertEqual(list((profile / "config/autostart").iterdir()), [])
 
     def test_temporary_off_makes_the_wallpaper_permanent(self):
         with self.run_child("child_temporary", "{profile}/images/x.png", "off") as (profile, results):

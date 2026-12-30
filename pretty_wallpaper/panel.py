@@ -48,7 +48,7 @@ class Preview(Gtk.Image):
 
 class Panel(Gtk.ScrolledWindow):
     __gsignals__ = {name: (GObject.SignalFlags.RUN_FIRST, None, ())
-                    for name in ("options-changed", "back-clicked", "save-clicked")}
+                    for name in ("options-changed", "back-clicked", "save-clicked", "restore-clicked")}
 
     def __init__(self, config):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -89,7 +89,7 @@ class Panel(Gtk.ScrolledWindow):
         self.back_button = Gtk.Button(
             label=_("Back"), sensitive=False, always_show_image=True,
             image=Gtk.Image.new_from_icon_name("edit-undo-symbolic", Gtk.IconSize.BUTTON))
-        self.back_button.set_tooltip_text(_("Back to the previous wallpaper (Alt + Left)"))
+        self.back_button.set_tooltip_text(_("Back to the previous wallpaper. Click again to return (Alt + Left)"))
         self.back_button.connect("clicked", lambda _button: self.emit("back-clicked"))
         self.save_button = Gtk.Button(label=_("Save permanently"), sensitive=False)
         self.save_button.set_tooltip_text(
@@ -110,9 +110,12 @@ class Panel(Gtk.ScrolledWindow):
         for label in (heading, self._after_name):
             label.get_style_context().add_class("dim-label")
             texts.pack_start(label, False, False, 0)
-        self._after_row = Gtk.Box(spacing=12)
-        self._after_row.pack_start(self._after_preview, False, False, 0)
-        self._after_row.pack_start(texts, True, True, 0)
+        content = Gtk.Box(spacing=12)
+        content.pack_start(self._after_preview, False, False, 0)
+        content.pack_start(texts, True, True, 0)
+        self._after_row = Gtk.Button(relief=Gtk.ReliefStyle.NONE)
+        self._after_row.add(content)
+        self._after_row.connect("clicked", lambda _button: self.emit("restore-clicked"))
         self._after_row.show_all()
         self._after_row.set_no_show_all(True)
         self._after_row.hide()
@@ -207,7 +210,7 @@ class Panel(Gtk.ScrolledWindow):
         if uri is not None:
             self._after_preview.show_uri(uri)
             self._after_name.set_text(name)
-            self._after_row.set_tooltip_text(name or None)
+            self._after_row.set_tooltip_text(_("Click to restore this wallpaper now") + f"\n{name}")
 
     def show_wallpaper(self, uri, name):
         self._name.set_text(name)

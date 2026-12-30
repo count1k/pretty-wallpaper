@@ -27,12 +27,13 @@ DEFAULTS = {
     "temporary": False,      # wallpapers disappear at the end of the session
     "source": "",            # original image of the current wallpaper
     "output": "",            # file generated from it
-    # Earlier wallpapers, newest last: {"source": path}, or desktop.snapshot() for foreign ones
-    "history": [],
-    "restore": {},           # desktop.snapshot() that replaces a temporary wallpaper
+    # The wallpaper before the current one: {"source": path}, or desktop.snapshot() if it does
+    # not come from this app
+    "previous": {},
+    "foreign": {},           # desktop.snapshot() of the last wallpaper that does not come from this app
 }
 # In temporary mode, these are only kept in memory: they tell which images have been used.
-SESSION_KEYS = ("folder", "source", "output", "history", "restore")
+SESSION_KEYS = ("folder", "source", "output", "previous")
 
 
 class Config:
@@ -45,6 +46,8 @@ class Config:
         if self["temporary"]:
             session = self._read(session_file)
             self._values.update((key, session[key]) for key in SESSION_KEYS if key in session)
+            if not self["foreign"]:  # see _migrate()
+                self["foreign"] = session.get("foreign", {})
 
     def _session_values(self):
         return {key: copy.deepcopy(self._values[key]) for key in SESSION_KEYS}
@@ -56,8 +59,7 @@ class Config:
             return {}
         if not isinstance(stored, dict):
             return {}
-        if stored.get("enlarge") is True:  # up to version 0.1
-            stored.setdefault("size", "max")
+        self._migrate(stored)
         if stored.get("size") not in SIZES:
             stored.pop("size", None)
         # Ignore unknown keys and values of the wrong type, e.g. after manual edits.
@@ -65,22 +67,25 @@ class Config:
                 if key in DEFAULTS and self._valid(value, DEFAULTS[key])}
 
     @staticmethod
+    def _migrate(stored):
+        """Convert settings of version 0.1 from before the first release."""
+        if stored.get("enlarge") is True:
+            stored.setdefault("size", "max")
+        history = stored.pop("history", None)
+        if isinstance(history, list) and history:
+            stored.setdefault("previous", history[-1])
+            foreign = [entry for entry in history if isinstance(entry, dict) and "uri" in entry]
+            stored.setdefault("foreign", stored.get("restore") or (foreign[-1] if foreign else {}))
+
+    @staticmethod
     def _valid(value, default):
         if type(value) is not type(default):
             return False
-        if default == []:
-            return all(Config._valid_history_entry(entry) for entry in value)
         if default == {}:
-            return value == {} or ("uri" in value and Config._valid_history_entry(value))
+            types = {key: type(content) for key, content in value.items()}
+            return types in ({}, {"source": str}, {"uri": str, "options": str, "slideshow": bool})
         return not isinstance(default, list) or (
             len(value) == len(default) and all(type(v) is int for v in value))
-
-    @staticmethod
-    def _valid_history_entry(entry):
-        if not isinstance(entry, dict):
-            return False
-        types = {key: type(value) for key, value in entry.items()}
-        return types in ({"source": str}, {"uri": str, "options": str, "slideshow": bool})
 
     def __getitem__(self, key):
         return self._values[key]
@@ -93,13 +98,11 @@ class Config:
             return
         if temporary:
             # The current wallpaper becomes temporary as well, its permanent file is deleted.
-            self._kept = {**self._session_values(), "source": "", "output": ""}
+            self._kept = {**self._session_values(), "source": "", "output": "", "previous": {}}
         else:
             # Forget the images of the temporary mode, but not the wallpaper from before.
-            before = self["restore"]
             self._values.update(self._kept)
-            if before and before not in self["history"]:
-                self["history"].append(before)
+            self["previous"] = self["foreign"]
             self._session_file.unlink(missing_ok=True)
         self["temporary"] = temporary
 

@@ -11,11 +11,11 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
 - **Large thumbnails**, from 96 to 512 pixels. The thumbnail cache is shared with Nemo.
 - **One click sets the wallpaper.** With the arrow keys, it is set after a short pause.
 - **Favorites:** click the heart on an image. All favorites are listed at the top of the folder tree.
-- **Back** to earlier wallpapers, even to those that were not set with this app.
+- **Back** to the previous wallpaper, even if it was not set with this app. Another click returns.
 - **Save permanently:** keeps a copy of the finished wallpaper in your pictures folder. Otherwise
   only the current one is kept.
 - **Only until restart:** wallpapers are only kept in memory, and the previous wallpaper is back at
-  the next login.
+  the next login. Click its small preview to restore it immediately.
 - Your original images are never changed.
 
 ### Image options
@@ -39,7 +39,7 @@ All options apply immediately to the current wallpaper, if it was set with this 
 | Keys | Action |
 |---|---|
 | Arrow keys | Select an image |
-| Alt + Left | Back to the previous wallpaper |
+| Alt + Left | Back to the previous wallpaper, and forth again |
 | Ctrl + D | Add the selected image to the favorites, or remove it |
 | Ctrl + S | Save the wallpaper permanently |
 | Ctrl + Plus / Minus, Ctrl + mouse wheel | Thumbnail size |
@@ -63,7 +63,7 @@ update. `./install.sh --remove` uninstalls the app and keeps your settings.
 
 - With several monitors, all of them show the same wallpaper. It is made for the primary monitor.
 - Setting a wallpaper turns off the slideshow of Cinnamon, which would replace it otherwise.
-- "Only until restart" also forgets the history and the last folder. Thumbnails stay in the cache
+- "Only until restart" also forgets the previous image and the last folder. Thumbnails stay in the cache
   that is shared with Nemo, and favorites and saved wallpapers are kept.
 - The app is available in English and German.
 

@@ -149,14 +149,21 @@ class Files(unittest.TestCase):
             file.write_text(json.dumps(stored))
             self.assertEqual(Config(file)["size"], expected)
 
-    def test_config_history(self):
+    def test_config_previous(self):
         file = self.folder / "settings.json"
-        good = [{"source": "/a.jpg"}, {"uri": "file:///b.jpg", "options": "zoom", "slideshow": True}]
-        for history, expected in ((good, good), ([{"uri": "x"}], []), (["x"], []), ({}, [])):
-            file.write_text(json.dumps({"history": history}))
-            self.assertEqual(Config(file)["history"], expected)
-        Config(file)["history"].append({"source": "/x"})
-        self.assertEqual(Config(self.folder / "other.json")["history"], [])  # defaults are unchanged
+        image, foreign = {"source": "/a.jpg"}, {"uri": "file:///b.jpg", "options": "zoom", "slideshow": True}
+        for stored, previous, last_foreign in (
+                ({"previous": image, "foreign": foreign}, image, foreign),
+                ({"previous": foreign}, foreign, {}),
+                ({"previous": {"uri": "x"}, "foreign": []}, {}, {}),
+                ({"history": [foreign, image]}, image, foreign),        # old version
+                ({"history": [foreign], "restore": {}}, foreign, foreign),
+                ({"history": ["x"]}, {}, {})):
+            file.write_text(json.dumps(stored))
+            config = Config(file)
+            self.assertEqual((config["previous"], config["foreign"]), (previous, last_foreign), stored)
+            config.save()
+            self.assertNotIn("history", file.read_text())
 
     def test_config_temporary(self):
         file, session = self.folder / "settings.json", self.folder / "run" / "session.json"
@@ -164,21 +171,22 @@ class Files(unittest.TestCase):
         config = Config(file, session)
         config["source"], config["folder"] = "/public.jpg", "/public"
         config.set_temporary(True)
-        config["source"], config["folder"], config["restore"] = "/secret.jpg", "/secret", standard
-        config["history"].append({"source": "/secret2.jpg"})
+        config["source"], config["folder"], config["foreign"] = "/secret.jpg", "/secret", standard
+        config["previous"] = {"source": "/secret2.jpg"}
         config["blur"] = False
         config.save()
         self.assertNotIn("secret", file.read_text())
         again = Config(file, session)       # app restarted, same session
-        self.assertEqual((again["source"], len(again["history"])), ("/secret.jpg", 1))
+        self.assertEqual((again["source"], again["previous"]),
+                         ("/secret.jpg", {"source": "/secret2.jpg"}))
         session.unlink()                    # computer restarted
         after = Config(file, session)
-        self.assertEqual((after["source"], after["history"], after["restore"]), ("", [], {}))
+        self.assertEqual((after["source"], after["previous"], after["foreign"]), ("", {}, standard))
         self.assertEqual((after["temporary"], after["blur"]), (True, False))
         again.set_temporary(False)
         again.save()
         self.assertNotIn("secret", file.read_text())
-        self.assertEqual(Config(file, session)["history"], [standard])
+        self.assertEqual(Config(file, session)["previous"], standard)
 
     def test_find_images_skips_missing_files(self):
         for name in ("b.png", "a.png"):

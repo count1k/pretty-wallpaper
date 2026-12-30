@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:31+0100\n"
+"POT-Creation-Date: 2026-12-30 11:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,57 +18,57 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: pretty_wallpaper/app.py:109
+#: pretty_wallpaper/app.py:107
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr ""
 
-#: pretty_wallpaper/app.py:123 pretty_wallpaper/sidebar.py:58
+#: pretty_wallpaper/app.py:121 pretty_wallpaper/sidebar.py:58
 msgid "Favorites"
 msgstr ""
 
-#: pretty_wallpaper/app.py:126 pretty_wallpaper/sidebar.py:71
+#: pretty_wallpaper/app.py:124 pretty_wallpaper/sidebar.py:71
 msgid "Loading…"
 msgstr ""
 
-#: pretty_wallpaper/app.py:139
+#: pretty_wallpaper/app.py:137
 msgid "This folder cannot be opened."
 msgstr ""
 
-#: pretty_wallpaper/app.py:142
+#: pretty_wallpaper/app.py:140
 msgid "None of your favorites can be found at the moment."
 msgstr ""
 
-#: pretty_wallpaper/app.py:143
+#: pretty_wallpaper/app.py:141
 msgid "No favorites yet. Click the heart on an image to add it."
 msgstr ""
 
-#: pretty_wallpaper/app.py:145
+#: pretty_wallpaper/app.py:143
 msgid "There are no images in this folder."
 msgstr ""
 
-#: pretty_wallpaper/app.py:147
+#: pretty_wallpaper/app.py:145
 msgid "{} image"
 msgid_plural "{} images"
 msgstr[0] ""
 msgstr[1] ""
 
-#: pretty_wallpaper/app.py:150
+#: pretty_wallpaper/app.py:148
 msgid "{} not available"
 msgstr ""
 
-#: pretty_wallpaper/app.py:167
+#: pretty_wallpaper/app.py:165
 msgid "The favorites could not be saved."
 msgstr ""
 
-#: pretty_wallpaper/app.py:266
+#: pretty_wallpaper/app.py:271
 msgid "The previous wallpaper no longer exists."
 msgstr ""
 
-#: pretty_wallpaper/app.py:291 pretty_wallpaper/app.py:309
+#: pretty_wallpaper/app.py:295 pretty_wallpaper/app.py:313
 msgid "The wallpaper could not be saved."
 msgstr ""
 
-#: pretty_wallpaper/app.py:315
+#: pretty_wallpaper/app.py:319
 msgid "Saved in {}"
 msgstr ""
 
@@ -89,7 +89,7 @@ msgid "Back"
 msgstr ""
 
 #: pretty_wallpaper/panel.py:92
-msgid "Back to the previous wallpaper (Alt + Left)"
+msgid "Back to the previous wallpaper. Click again to return (Alt + Left)"
 msgstr ""
 
 #: pretty_wallpaper/panel.py:94
@@ -114,84 +114,88 @@ msgstr ""
 msgid "Afterwards:"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:122
+#: pretty_wallpaper/panel.py:125
 msgid "Background"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:123
+#: pretty_wallpaper/panel.py:126
 msgid "_Blurred"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:124
+#: pretty_wallpaper/panel.py:127
 msgid "Blurred copy of the image, instead of a plain color"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:127
+#: pretty_wallpaper/panel.py:130
 msgid "Background color"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:129
+#: pretty_wallpaper/panel.py:132
 msgid "_Color"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:131
+#: pretty_wallpaper/panel.py:134
 msgid "Image"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:133
+#: pretty_wallpaper/panel.py:136
 msgid "_Shadow"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:135
+#: pretty_wallpaper/panel.py:138
 msgid "Keep _panel clear"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:136
+#: pretty_wallpaper/panel.py:139
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:137
+#: pretty_wallpaper/panel.py:140
 msgid "Black and _white"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:138
+#: pretty_wallpaper/panel.py:141
 msgid "With more contrast. Applies to the image and the background"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:146
+#: pretty_wallpaper/panel.py:149
 msgid "As large as possible, but small images are not enlarged"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:146
+#: pretty_wallpaper/panel.py:149
 msgid "Normal"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:147
+#: pretty_wallpaper/panel.py:150
 msgid "3/4"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:148
+#: pretty_wallpaper/panel.py:151
 msgid ""
 "At most three quarters of the screen, small images are enlarged up to twice "
 "the size"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/panel.py:152
 msgid "Max"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:150
+#: pretty_wallpaper/panel.py:153
 msgid "As large as possible, small images are enlarged up to twice the size"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:158
+#: pretty_wallpaper/panel.py:161
 msgid "Size"
 msgstr ""
 
-#: pretty_wallpaper/panel.py:198
+#: pretty_wallpaper/panel.py:201
 msgid "Creating wallpaper…"
+msgstr ""
+
+#: pretty_wallpaper/panel.py:213
+msgid "Click to restore this wallpaper now"
 msgstr ""
 
 #: pretty_wallpaper/sidebar.py:29
