@@ -1,3 +1,13 @@
+pretty-wallpaper (0.2) stable; urgency=low
+
+  * Slideshow with random images, and a button for a random image.
+  * Show favorite images in their folder.
+  * Clearer arrangement of the options.
+  * Fix folders and images with Chinese and other characters.
+  * Reduce images of the size "3/4" for the panel only if necessary.
+
+ -- Count1k <20207569+count1k@users.noreply.github.com>  Wed, 30 Dec 2026 13:41:34 +0100
+
 pretty-wallpaper (0.1) stable; urgency=low
 
   * First release.

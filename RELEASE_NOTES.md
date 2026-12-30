@@ -1,6 +1,6 @@
 # Release notes
 
-## 0.2 (in development)
+## 0.2 (2026-12-30)
 
 ### New
 

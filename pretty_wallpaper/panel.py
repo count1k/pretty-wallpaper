@@ -178,7 +178,7 @@ class Panel(Gtk.ScrolledWindow):
 
     def _add_card(self, title, *rows):
         """A heading and a frame that contains the rows, with lines in between."""
-        heading = Gtk.Label(xalign=0, margin_top=6)
+        heading = Gtk.Label(xalign=0, margin_top=4)
         heading.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.get_style_context().add_class("pretty-card")

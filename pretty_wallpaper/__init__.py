@@ -1,7 +1,7 @@
 """Browse image folders and set pretty wallpapers on Cinnamon."""
 APP_ID = "io.github.count1k.PrettyWallpaper"
 NAME = "pretty-wallpaper"   # directories, gettext domain
-VERSION = "0.1"
+VERSION = "0.2"
 WEBSITE = "https://github.com/count1k/pretty-wallpaper"
 
 import gi
