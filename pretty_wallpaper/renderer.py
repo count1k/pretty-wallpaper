@@ -10,8 +10,8 @@ from . import desktop, imaging
 
 
 class WallpaperRenderer:
-    def __init__(self, folder, on_done, on_error):
-        self._folder = Path(folder)
+    def __init__(self, folders, on_done, on_error):
+        self._folders = folders         # everywhere wallpapers may have been created
         self._on_done = on_done         # (source, output path), in the main thread
         self._on_error = on_error       # (source, message), in the main thread
         self._pending = None
@@ -20,11 +20,11 @@ class WallpaperRenderer:
         self._loaded = (None, None)     # last image: options can be changed without reloading
         threading.Thread(target=self._work, daemon=True).start()
 
-    def request(self, source, options, margins=(0, 0, 0, 0)):
-        """`margins`: see desktop.panel_margins()."""
+    def request(self, folder, source, options, margins=(0, 0, 0, 0)):
+        """Create a wallpaper in `folder`. `margins`: see desktop.panel_margins()."""
         with self._condition:
             self._number += 1
-            self._pending = (self._number, source, options, margins)
+            self._pending = (self._number, folder, source, options, margins)
             self._condition.notify()
 
     def cancel(self):
@@ -34,26 +34,27 @@ class WallpaperRenderer:
 
     def keep_only(self, output=None):
         """Delete all generated wallpapers except `output`."""
-        for file in self._folder.glob("wallpaper-*.png"):
-            if file != output:
-                file.unlink(missing_ok=True)
+        for folder in self._folders:
+            for file in folder.glob("wallpaper-*.png"):
+                if file != output:
+                    file.unlink(missing_ok=True)
 
     def _work(self):
         while True:
             with self._condition:
                 while not self._pending:
                     self._condition.wait()
-                number, source, options, margins = self._pending
+                number, folder, source, options, margins = self._pending
                 self._pending = None
             try:
-                output = self._render(source, options, margins)
+                output = self._render(folder, source, options, margins)
             except Exception as error:
                 message = getattr(error, "message", "") or str(error) or type(error).__name__
                 GLib.idle_add(self._finish, number, self._on_error, source, message)
             else:
                 GLib.idle_add(self._finish, number, self._on_done, source, output)
 
-    def _render(self, source, options, margins):
+    def _render(self, folder, source, options, margins):
         key = (source, Path(source).stat().st_mtime_ns)
         if self._loaded[0] != key:
             self._loaded = (None, None)  # free the old image first
@@ -63,9 +64,9 @@ class WallpaperRenderer:
         pixels = [math.ceil(margin * length - 0.01)
                   for margin, length in zip(margins, (width, height, width, height))]
         result = imaging.compose(self._loaded[1], size, options, pixels)
-        self._folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         # Always a new name: Cinnamon ignores changes to a file it already shows.
-        output = self._folder / f"wallpaper-{time.time_ns()}.png"
+        output = folder / f"wallpaper-{time.time_ns()}.png"
         try:
             result.save(output, compress_level=1)
         except BaseException:

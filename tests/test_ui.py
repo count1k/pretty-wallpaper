@@ -95,6 +95,46 @@ def child_back():
     print(json.dumps(results))
 
 
+def child_temporary():
+    """Foreign wallpaper, image 0, temporary mode on, image 1. Optionally back to normal."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import GLib
+
+    from pretty_wallpaper import app, desktop
+    desktop.restore({"uri": Path(sys.argv[2]).as_uri(), "options": "centered", "slideshow": True})
+    application = app.App()
+    results = []
+
+    def steps(window):
+        temporary = window.panel.switches["temporary"]
+        actions = [lambda: window.choose(window.grid.images[0].path),
+                   lambda: temporary.set_active(True),
+                   lambda: window.choose(window.grid.images[1].path)]
+        if sys.argv[3] == "off":
+            actions.append(lambda: temporary.set_active(False))
+        for action in actions:
+            action()
+            yield
+            results.append([desktop.current_wallpaper_uri(), window.panel._after_name.get_text()
+                            if window.panel._after_row.get_visible() else None])
+        window.close()
+
+    running = []
+
+    def step():
+        window = application.get_active_window()
+        if not window or not window.grid.images or window._requested:
+            return GLib.SOURCE_CONTINUE
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(50, step)
+    application.run([])
+    print(json.dumps(results))
+
+
 @unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("dbus-run-session"), "xvfb is missing")
 class Ui(unittest.TestCase):
     @contextlib.contextmanager
@@ -121,6 +161,7 @@ class Ui(unittest.TestCase):
                  *(argument.format(profile=name) for argument in arguments)],
                 env=env, capture_output=True, text=True, timeout=40)
             self.assertEqual(run.returncode, 0, run.stderr)
+            self.env = env
             yield profile, json.loads(run.stdout.splitlines()[-1])
 
     def test_back(self):
@@ -130,6 +171,51 @@ class Ui(unittest.TestCase):
                                        ["x.png", False, True, 2], ["red.png", False, True, 1],
                                        ["", True, False, 0], ["", True, False, 0]])
             self.assertEqual(list((profile / "data/pretty-wallpaper").iterdir()), [])
+
+    def gsettings(self, *arguments):
+        return subprocess.run(["gsettings", *arguments], env=self.env, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def login(self, profile):
+        """Do what the session does with the autostart entry."""
+        from gi.repository import GLib
+        entry = GLib.KeyFile()
+        entry.load_from_file(str(profile / "config/autostart/pretty-wallpaper-restore.desktop"), 0)
+        command = GLib.shell_parse_argv(entry.get_string("Desktop Entry", "Exec"))[1]
+        subprocess.run(command, env=self.env, check=True)
+
+    def test_temporary(self):
+        schema = "org.cinnamon.desktop.background"
+        with self.run_child("child_temporary", "{profile}/images/x.png", "on") as (profile, results):
+            data, run = profile / "data/pretty-wallpaper", profile / "run/pretty-wallpaper"
+            self.assertTrue(results[0][0].startswith(data.as_uri()))
+            for uri, _after in results[1:]:
+                self.assertTrue(uri.startswith(run.as_uri()))
+            self.assertIsNone(results[0][1])
+            self.assertTrue(results[2][1].endswith("x.png"))
+            self.assertEqual([file.name for file in data.iterdir()], ["restore.sh"])
+            self.assertEqual(len(list(run.glob("*.png"))), 1)
+            shutil.rmtree(run)
+            self.login(profile)
+            self.assertEqual(self.gsettings("get", schema, "picture-uri"),
+                             f"'{(profile / 'images/x.png').as_uri()}'")
+            self.assertEqual(self.gsettings("get", schema, "picture-options"), "'centered'")
+            self.assertEqual(self.gsettings("get", schema + ".slideshow", "slideshow-enabled"), "true")
+            self.assertEqual(list(data.iterdir()) + list((profile / "config/autostart").iterdir()), [])
+
+    def test_temporary_keeps_a_newer_foreign_wallpaper(self):
+        schema = "org.cinnamon.desktop.background"
+        with self.run_child("child_temporary", "{profile}/images/x.png", "on") as (profile, _results):
+            self.gsettings("set", schema, "picture-uri", "file:///other.png")
+            self.login(profile)
+            self.assertEqual(self.gsettings("get", schema, "picture-uri"), "'file:///other.png'")
+
+    def test_temporary_off_makes_the_wallpaper_permanent(self):
+        with self.run_child("child_temporary", "{profile}/images/x.png", "off") as (profile, results):
+            files = list((profile / "data/pretty-wallpaper").iterdir())
+            self.assertEqual([file.as_uri() for file in files], [results[-1][0]])
+            self.assertEqual(list((profile / "config/autostart").iterdir()), [])
+            self.assertEqual(list((profile / "run/pretty-wallpaper").iterdir()), [])
 
     def test_choose_and_switch(self):
         from PIL import Image
@@ -151,5 +237,7 @@ if __name__ == "__main__":
         child()
     elif sys.argv[1:2] == ["child_back"]:
         child_back()
+    elif sys.argv[1:2] == ["child_temporary"]:
+        child_temporary()
     else:
         unittest.main()

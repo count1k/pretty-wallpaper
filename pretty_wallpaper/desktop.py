@@ -77,6 +77,14 @@ def snapshot():
             "slideshow": Gio.Settings.new(f"{SCHEMA}.slideshow").get_boolean("slideshow-enabled")}
 
 
+def default_wallpaper():
+    """Return the wallpaper of a new Linux Mint installation, for restore()."""
+    settings = Gio.Settings.new(SCHEMA)
+    return {"uri": settings.get_default_value("picture-uri").get_string(),
+            "options": settings.get_default_value("picture-options").get_string(),
+            "slideshow": False}
+
+
 def restore(state):
     slideshow = Gio.Settings.new(f"{SCHEMA}.slideshow")
     if not state["slideshow"]:

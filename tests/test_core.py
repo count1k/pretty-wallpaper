@@ -158,6 +158,28 @@ class Files(unittest.TestCase):
         Config(file)["history"].append({"source": "/x"})
         self.assertEqual(Config(self.folder / "other.json")["history"], [])  # defaults are unchanged
 
+    def test_config_temporary(self):
+        file, session = self.folder / "settings.json", self.folder / "run" / "session.json"
+        standard = {"uri": "file:///mint.jpg", "options": "zoom", "slideshow": False}
+        config = Config(file, session)
+        config["source"], config["folder"] = "/public.jpg", "/public"
+        config.set_temporary(True)
+        config["source"], config["folder"], config["restore"] = "/secret.jpg", "/secret", standard
+        config["history"].append({"source": "/secret2.jpg"})
+        config["blur"] = False
+        config.save()
+        self.assertNotIn("secret", file.read_text())
+        again = Config(file, session)       # app restarted, same session
+        self.assertEqual((again["source"], len(again["history"])), ("/secret.jpg", 1))
+        session.unlink()                    # computer restarted
+        after = Config(file, session)
+        self.assertEqual((after["source"], after["history"], after["restore"]), ("", [], {}))
+        self.assertEqual((after["temporary"], after["blur"]), (True, False))
+        again.set_temporary(False)
+        again.save()
+        self.assertNotIn("secret", file.read_text())
+        self.assertEqual(Config(file, session)["history"], [standard])
+
     def test_find_images_skips_missing_files(self):
         for name in ("b.png", "a.png"):
             (self.folder / name).touch()

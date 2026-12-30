@@ -6,7 +6,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
-from . import APP_ID, desktop, favorites, files
+from . import APP_ID, desktop, favorites, files, temporary
 from .config import WALLPAPER_DIR, Config
 from .grid import MAX_SIZE, MIN_SIZE, SIZE_STEP, ImageGrid
 from .i18n import _, ngettext
@@ -27,8 +27,8 @@ class Window(Gtk.ApplicationWindow):
         self.favorites = favorites.Favorites()
         self._folder = None
         self._requested = None      # image that is being turned into a wallpaper
-        self._renderer = WallpaperRenderer(WALLPAPER_DIR, self._on_wallpaper_ready,
-                                           self._on_wallpaper_error)
+        self._renderer = WallpaperRenderer((WALLPAPER_DIR, temporary.TEMPORARY_DIR),
+                                           self._on_wallpaper_ready, self._on_wallpaper_error)
         self._going_back = False    # the requested image comes from the history
         self._saved = None          # generated file that has been saved permanently
         self._build()
@@ -185,7 +185,8 @@ class Window(Gtk.ApplicationWindow):
         values = self.panel.values()
         margins = desktop.panel_margins() if values.pop("avoid_panel") else (0, 0, 0, 0)
         values["color"] = tuple(values["color"])
-        self._renderer.request(path, Options(**values), margins)
+        folder = temporary.TEMPORARY_DIR if values.pop("temporary") else WALLPAPER_DIR
+        self._renderer.request(folder, path, Options(**values), margins)
 
     def _shows_own_wallpaper(self):
         """False if the wallpaper has been changed by another program since."""
@@ -200,8 +201,32 @@ class Window(Gtk.ApplicationWindow):
             own and not self._requested and self._saved != self.config["output"])
         self.panel.back_button.set_sensitive(bool(self.config["history"] or self._requested))
         uri = desktop.current_wallpaper_uri()
-        path = self.config["source"] if own else Gio.File.new_for_uri(uri).get_path()
-        self.panel.show_wallpaper(uri, GLib.filename_display_basename(path) if path else "")
+        self.panel.show_wallpaper(uri, GLib.filename_display_basename(self.config["source"]) if own
+                                  else self._name_of(uri))
+        after = self._wallpaper_after_restart()["uri"] if self.config["temporary"] else None
+        self.panel.show_after_restart(after, self._name_of(after) if after else "")
+
+    @staticmethod
+    def _name_of(uri):
+        path = Gio.File.new_for_uri(uri).get_path()
+        return GLib.filename_display_basename(path) if path else ""
+
+    @staticmethod
+    def _is_generated(uri):
+        return any(uri.startswith(folder.as_uri() + "/")
+                   for folder in (WALLPAPER_DIR, temporary.TEMPORARY_DIR))
+
+    def _wallpaper_after_restart(self):
+        """In temporary mode: the last wallpaper that does not come from this app."""
+        state = desktop.snapshot()
+        if state["uri"] and not self._is_generated(state["uri"]):
+            return state
+        if self.config["restore"]:
+            return self.config["restore"]
+        for entry in reversed(self.config["history"]):
+            if "uri" in entry and Gio.File.new_for_uri(entry["uri"]).query_exists():
+                return entry
+        return desktop.default_wallpaper()
 
     def _remember_current(self, new_source):
         """Add the wallpaper that is about to be replaced to the history."""
@@ -214,7 +239,7 @@ class Window(Gtk.ApplicationWindow):
         if not own:
             state = desktop.snapshot()
             # A leftover of this app would be deleted now and cannot be restored.
-            if state["uri"] and not state["uri"].startswith(WALLPAPER_DIR.as_uri() + "/"):
+            if state["uri"] and not self._is_generated(state["uri"]):
                 history.append(state)
         del history[:-HISTORY_LIMIT]
 
@@ -241,8 +266,10 @@ class Window(Gtk.ApplicationWindow):
             self._show_error(_("The previous wallpaper no longer exists."), file.get_path())
             return
         self.config["source"] = self.config["output"] = ""
+        self.config["restore"] = {}
         self.config.save()
         desktop.restore(entry)
+        temporary.cancel()
         self._renderer.keep_only()
         self._update_current()
 
@@ -291,22 +318,39 @@ class Window(Gtk.ApplicationWindow):
         threading.Thread(target=work).start()  # not a daemon: finish even if the window is closed
 
     def _on_options_changed(self, _panel):
-        for name, value in self.panel.values().items():
+        own_source = self.config["source"] if self._shows_own_wallpaper() else None
+        values = self.panel.values()
+        self.config.set_temporary(values.pop("temporary"))
+        for name, value in values.items():
             self.config[name] = value
         self.config.save()
         # Never replace a wallpaper that does not come from this app.
         if self._requested:
             self._request(self._requested)
-        elif self._shows_own_wallpaper():
-            self.choose(self.config["source"])
+        elif own_source:
+            self.choose(own_source)
+        else:
+            self._update_current()
 
     def _on_wallpaper_ready(self, source, output):
         self._requested = None
         self.panel.set_busy(False)
+        is_temporary = output.parent == temporary.TEMPORARY_DIR
+        restore = self._wallpaper_after_restart() if is_temporary else {}
+        if is_temporary:
+            try:
+                temporary.schedule(restore)
+            except OSError as error:  # it would stay forever, as a missing file
+                output.unlink(missing_ok=True)
+                self._on_wallpaper_error(source, str(error))
+                return
         if not self._going_back:
             self._remember_current(source)
         self._going_back = False
         desktop.set_wallpaper(output)
+        if not is_temporary:
+            temporary.cancel()
+        self.config["restore"] = restore
         self._renderer.keep_only(output)
         self.config["source"], self.config["output"] = source, str(output)
         self.config.save()

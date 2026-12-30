@@ -14,6 +14,8 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
 - **Back** to earlier wallpapers, even to those that were not set with this app.
 - **Save permanently:** keeps a copy of the finished wallpaper in your pictures folder. Otherwise
   only the current one is kept.
+- **Only until restart:** wallpapers are only kept in memory, and the previous wallpaper is back at
+  the next login.
 - Your original images are never changed.
 
 ### Image options
@@ -61,6 +63,8 @@ update. `./install.sh --remove` uninstalls the app and keeps your settings.
 
 - With several monitors, all of them show the same wallpaper. It is made for the primary monitor.
 - Setting a wallpaper turns off the slideshow of Cinnamon, which would replace it otherwise.
+- "Only until restart" also forgets the history and the last folder. Thumbnails stay in the cache
+  that is shared with Nemo, and favorites and saved wallpapers are kept.
 - The app is available in English and German.
 
 ## Development

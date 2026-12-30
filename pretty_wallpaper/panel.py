@@ -7,6 +7,43 @@ from . import desktop
 from .i18n import _
 
 WIDTH = 256
+SMALL_WIDTH = 72    # preview of the wallpaper after the restart
+
+
+class Preview(Gtk.Image):
+    """Small picture of a wallpaper file, loaded in the background. Its space is reserved."""
+
+    def __init__(self, width, height, icon_size):
+        super().__init__()
+        self.set_size_request(width, height)
+        self._size = width, height
+        self._icon_size = icon_size     # of the placeholder
+        self._uri = None
+
+    def show_uri(self, uri):
+        if uri == self._uri:
+            return
+        self._uri = uri
+        scale = self.get_scale_factor()
+        width, height = (length * scale for length in self._size)
+
+        def work():
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    Gio.File.new_for_uri(uri).get_path(), width, height, True)
+            except (GLib.Error, TypeError):  # missing, broken or not a local file
+                pixbuf = None
+            GLib.idle_add(done, pixbuf)
+
+        def done(pixbuf):
+            if uri == self._uri:  # otherwise the wallpaper has changed again
+                if pixbuf:
+                    self.set_from_surface(Gdk.cairo_surface_create_from_pixbuf(pixbuf, scale, None))
+                else:
+                    self.set_from_icon_name("image-x-generic-symbolic", self._icon_size)
+            return GLib.SOURCE_REMOVE
+
+        threading.Thread(target=work, daemon=True).start()
 
 
 class Panel(Gtk.ScrolledWindow):
@@ -16,11 +53,10 @@ class Panel(Gtk.ScrolledWindow):
     def __init__(self, config):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.switches = {}
-        self._uri = None    # wallpaper shown in the preview
         self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         self._box.set_size_request(WIDTH, -1)
         self.add(self._box)
-        self._build_current()
+        self._build_current(config)
         self._build_options(config)
         self._update_color_button()
 
@@ -36,15 +72,14 @@ class Panel(Gtk.ScrolledWindow):
             row.pack_start(extra, False, False, 0)
         self._box.pack_start(row, False, False, 0)
 
-    def _build_current(self):
+    def _build_current(self, config):
         self._spinner = Gtk.Spinner()
         self._add_heading(_("Current wallpaper"), self._spinner)
 
         # The space is reserved, so that nothing below jumps when the wallpaper changes.
         width, height = desktop.primary_monitor_size()
-        self._preview_height = max(100, min(WIDTH, round(WIDTH * height / width)))
-        self._preview = Gtk.Image()
-        self._preview.set_size_request(WIDTH, self._preview_height)
+        ratio = max(0.4, min(1, height / width))
+        self._preview = Preview(WIDTH, round(WIDTH * ratio), Gtk.IconSize.DIALOG)
         self._name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._note = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._note.get_style_context().add_class("dim-label")
@@ -64,6 +99,24 @@ class Panel(Gtk.ScrolledWindow):
         buttons.pack_start(self.back_button, False, False, 0)
         buttons.pack_start(self.save_button, True, True, 0)
         self._box.pack_start(buttons, False, False, 0)
+
+        self._add_switch(
+            config, "temporary", _("Only until _restart"),
+            _("Keep the wallpaper only in memory. After the next login, the previous one is back"))
+        self._after_preview = Preview(SMALL_WIDTH, round(SMALL_WIDTH * ratio), Gtk.IconSize.BUTTON)
+        heading = Gtk.Label(label=_("Afterwards:"), xalign=0)
+        self._after_name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        for label in (heading, self._after_name):
+            label.get_style_context().add_class("dim-label")
+            texts.pack_start(label, False, False, 0)
+        self._after_row = Gtk.Box(spacing=12)
+        self._after_row.pack_start(self._after_preview, False, False, 0)
+        self._after_row.pack_start(texts, True, True, 0)
+        self._after_row.show_all()
+        self._after_row.set_no_show_all(True)
+        self._after_row.hide()
+        self._box.pack_start(self._after_row, False, False, 0)
 
     def _build_options(self, config):
         self._add_heading(_("Background"))
@@ -148,30 +201,15 @@ class Panel(Gtk.ScrolledWindow):
         self._note.set_text(text)
         self._note.set_tooltip_text(text or None)
 
+    def show_after_restart(self, uri, name):
+        """Show which wallpaper will follow, or nothing if `uri` is None."""
+        self._after_row.set_visible(uri is not None)
+        if uri is not None:
+            self._after_preview.show_uri(uri)
+            self._after_name.set_text(name)
+            self._after_row.set_tooltip_text(name or None)
+
     def show_wallpaper(self, uri, name):
         self._name.set_text(name)
         self._name.set_tooltip_text(name or None)
-        if uri == self._uri:
-            return
-        self._uri = uri
-        scale = self.get_scale_factor()
-
-        def work():
-            try:
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                    Gio.File.new_for_uri(uri).get_path(), WIDTH * scale,
-                    self._preview_height * scale, True)
-            except (GLib.Error, TypeError):  # missing, broken or not a local file
-                pixbuf = None
-            GLib.idle_add(done, pixbuf)
-
-        def done(pixbuf):
-            if uri == self._uri:  # otherwise the wallpaper has changed again
-                if pixbuf:
-                    self._preview.set_from_surface(
-                        Gdk.cairo_surface_create_from_pixbuf(pixbuf, scale, None))
-                else:
-                    self._preview.set_from_icon_name("image-x-generic-symbolic", Gtk.IconSize.DIALOG)
-            return GLib.SOURCE_REMOVE
-
-        threading.Thread(target=work, daemon=True).start()
+        self._preview.show_uri(uri)
