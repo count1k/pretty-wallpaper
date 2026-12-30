@@ -28,7 +28,10 @@ class _ThumbnailCell(Gtk.CellRenderer):
         surface = self._grid.loader.get(image, size * widget.get_scale_factor())
         if surface is None or surface is FAILED:
             icon = "image-missing" if surface is FAILED else "image-x-generic"
-            pixbuf = Gtk.IconTheme.get_default().load_icon(icon, 48, Gtk.IconLookupFlags.FORCE_SIZE)
+            try:
+                pixbuf = Gtk.IconTheme.get_default().load_icon(icon, 48, Gtk.IconLookupFlags.FORCE_SIZE)
+            except GLib.Error:
+                return  # not in this icon theme
             surface = Gdk.cairo_surface_create_from_pixbuf(pixbuf, 1, None)
             scale = 1
         else:

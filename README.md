@@ -51,7 +51,19 @@ All options apply immediately to the current wallpaper, if it was set with this 
 
 ## Installation
 
-Requires the Cinnamon desktop on X11. Developed and tested on Linux Mint 22.3.
+Requires the Cinnamon desktop on X11, on Linux Mint 21 or newer. Developed on Linux Mint 22.3.
+
+**Package:** download the `.deb` file from the
+[releases](https://github.com/count1k/pretty-wallpaper/releases) and open it with a double click, or
+install it in a terminal:
+
+```
+sudo apt install ./pretty-wallpaper_*_all.deb
+```
+
+You find Pretty Wallpaper in the menu afterwards. `sudo apt remove pretty-wallpaper` uninstalls it.
+
+**From source**, for the current user only and without root permissions:
 
 ```
 git clone https://github.com/count1k/pretty-wallpaper.git
@@ -59,9 +71,11 @@ cd pretty-wallpaper
 ./install.sh
 ```
 
-This installs the app for the current user and adds it to the menu, without root permissions.
-If packages are missing, the script shows the command to install them. Run it again after an
-update. `./install.sh --remove` uninstalls the app and keeps your settings.
+If packages are missing, the script shows the command to install them. Run it again after an update.
+`./install.sh --remove` uninstalls the app. Do this before you switch to the `.deb` package, because
+the menu would still start the old copy.
+
+Your settings are kept in both cases.
 
 ## Good to know
 
@@ -84,6 +98,9 @@ translations there, and again after changing texts. To add a language, create `p
 sudo apt install python3-pytest xvfb
 python3 -m pytest tests
 ```
+
+`packaging/build-deb.sh` builds the `.deb` package in `dist/`. For a new version, change `VERSION` in
+`pretty_wallpaper/__init__.py` and add an entry to `packaging/changelog`.
 
 The tests use an invisible display and their own profile, so your wallpaper stays untouched.
 

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if command -v py3clean >/dev/null; then
+    py3clean -p pretty-wallpaper
+fi

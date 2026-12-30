@@ -4,3 +4,5 @@ __pycache__/
 /locale/
 # Local project notes
 /CLAUDE.md
+# Built by packaging/build-deb.sh
+/dist/

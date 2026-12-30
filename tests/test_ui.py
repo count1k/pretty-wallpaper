@@ -515,7 +515,7 @@ class Ui(unittest.TestCase):
         with self.run_child("child_languages") as (_profile, results):
             self.assertGreaterEqual(len(results), 12)
             for language, (panel, help_window) in results.items():
-                self.assertLessEqual(panel, 290, language)  # 280 in English
+                self.assertLessEqual(panel, 300, language)  # 280 in English; depends on the font
                 self.assertLessEqual(help_window, 620, language)
 
     def test_choose_and_switch(self):

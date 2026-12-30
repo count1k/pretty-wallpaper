@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Compile the modules, so that the app starts faster.
+if [ "$1" = configure ] && command -v py3compile >/dev/null; then
+    py3compile -p pretty-wallpaper /usr/share/pretty-wallpaper
+fi
