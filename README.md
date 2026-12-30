@@ -22,6 +22,8 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
 - **Help** in the app: press F1, or use the menu at the bottom right.
 - Your original images are never changed.
 
+What is new in each version: [release notes](RELEASE_NOTES.md).
+
 ### Image options
 
 All options apply immediately to the current wallpaper, if it was set with this app.
