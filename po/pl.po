@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:33+0100\n"
+"POT-Creation-Date: 2026-12-30 13:09+0100\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -109,7 +109,7 @@ msgstr ""
 "się na górze drzewa folderów."
 
 #: pretty_wallpaper/help.py:29 pretty_wallpaper/help.py:52
-#: pretty_wallpaper/panel.py:98
+#: pretty_wallpaper/panel.py:104
 msgid "Back"
 msgstr "Wstecz"
 
@@ -122,7 +122,7 @@ msgstr ""
 "została ustawiona w tym programie."
 
 #: pretty_wallpaper/help.py:32 pretty_wallpaper/help.py:54
-#: pretty_wallpaper/panel.py:102
+#: pretty_wallpaper/panel.py:108
 msgid "Save permanently"
 msgstr "Zapisz na stałe"
 
@@ -134,7 +134,7 @@ msgstr ""
 "Zapisuje kopię gotowej tapety w folderze z obrazami. W przeciwnym razie "
 "zachowywana jest tylko bieżąca tapeta."
 
-#: pretty_wallpaper/help.py:35 pretty_wallpaper/panel.py:112
+#: pretty_wallpaper/help.py:35 pretty_wallpaper/panel.py:173
 msgid "Only until _restart"
 msgstr "Tylko do _restartu"
 
@@ -158,27 +158,27 @@ msgstr ""
 "Opcje od razu działają na bieżącą tapetę, jeśli została ustawiona w tym "
 "programie."
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:135
+#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:143
 msgid "Blurred copy of the image, instead of a plain color"
 msgstr "Rozmyta kopia obrazu zamiast jednolitego koloru"
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:143
 msgid "_Blurred"
 msgstr "_Rozmycie"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:144
+#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:122
 msgid "As large as possible, but small images are not enlarged"
 msgstr "Jak największy, ale małe obrazy nie są powiększane"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:144
+#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:122
 msgid "Normal"
 msgstr "Zwykły"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:145
+#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:123
 msgid "3/4"
 msgstr "3/4"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:146
+#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:124
 msgid ""
 "At most three quarters of the screen, small images are enlarged up to twice "
 "the size"
@@ -186,27 +186,27 @@ msgstr ""
 "Najwyżej trzy czwarte ekranu, małe obrazy są powiększane maksymalnie "
 "dwukrotnie"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:147
+#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:125
 msgid "As large as possible, small images are enlarged up to twice the size"
 msgstr "Jak największy, małe obrazy są powiększane maksymalnie dwukrotnie"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:147
+#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:125
 msgid "Max"
 msgstr "Maks."
 
-#: pretty_wallpaper/help.py:44
+#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:134
 msgid "Drop shadow around the image"
 msgstr "Cień wokół obrazu"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:148
+#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:134
 msgid "_Shadow"
 msgstr "_Cień"
 
-#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:133
 msgid "Keep panel clear"
 msgstr "Wolne miejsce na panel"
 
-#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:152
+#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:130
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
@@ -214,11 +214,11 @@ msgstr ""
 "Zmniejsza obrazy, które zasłoniłby panel, chyba że jest on automatycznie "
 "ukrywany"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:153
+#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:131
 msgid "Centered"
 msgstr "Na środku"
 
-#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:154
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:132
 msgid ""
 "Keep the same space free on the opposite side, so that the image is centered "
 "on the screen"
@@ -226,11 +226,11 @@ msgstr ""
 "Pozostawia tyle samo miejsca po przeciwnej stronie, aby obraz był na środku "
 "ekranu"
 
-#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:156
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:148
 msgid "Black and _white"
 msgstr "C_zarno-biały"
 
-#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:157
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:149
 msgid "With more contrast. Applies to the image and the background"
 msgstr "Z większym kontrastem. Dotyczy obrazu i tła"
 
@@ -266,63 +266,63 @@ msgstr ""
 msgid "Browse your images and set them as pretty wallpapers"
 msgstr "Przeglądaj swoje obrazy i ustawiaj je jako ładne tapety"
 
-#: pretty_wallpaper/panel.py:85
+#: pretty_wallpaper/panel.py:98
 msgid "Current wallpaper"
 msgstr "Bieżąca tapeta"
 
-#: pretty_wallpaper/panel.py:100
+#: pretty_wallpaper/panel.py:106
 msgid "Back to the previous wallpaper. Click again to return (Alt + Left)"
 msgstr ""
 "Powrót do poprzedniej tapety. Kliknij ponownie, aby wrócić (Alt + Lewo)"
 
-#: pretty_wallpaper/panel.py:104
+#: pretty_wallpaper/panel.py:110
 msgid "Save the current wallpaper in your pictures folder (Ctrl + S)"
 msgstr "Zapisz bieżącą tapetę w folderze z obrazami (Ctrl + S)"
 
-#: pretty_wallpaper/panel.py:113
+#: pretty_wallpaper/panel.py:120
+msgid "Image"
+msgstr "Obraz"
+
+#: pretty_wallpaper/panel.py:126
+msgid "Size"
+msgstr "Rozmiar"
+
+#: pretty_wallpaper/panel.py:128
+msgid "No"
+msgstr "Nie"
+
+#: pretty_wallpaper/panel.py:129
+msgid "Yes"
+msgstr "Tak"
+
+#: pretty_wallpaper/panel.py:138
+msgid "Background color"
+msgstr "Kolor tła"
+
+#: pretty_wallpaper/panel.py:141
+msgid "Background"
+msgstr "Tło"
+
+#: pretty_wallpaper/panel.py:144
+msgid "_Color"
+msgstr "K_olor"
+
+#: pretty_wallpaper/panel.py:147
+msgid "General"
+msgstr "Ogólne"
+
+#: pretty_wallpaper/panel.py:154
+msgid "Afterwards:"
+msgstr "Potem:"
+
+#: pretty_wallpaper/panel.py:174
 msgid ""
 "Keep the wallpaper only in memory. After the next login, the previous one is "
 "back"
 msgstr ""
 "Przechowuje tapetę tylko w pamięci. Po następnym zalogowaniu wróci poprzednia"
 
-#: pretty_wallpaper/panel.py:115
-msgid "Afterwards:"
-msgstr "Potem:"
-
-#: pretty_wallpaper/panel.py:133
-msgid "Background"
-msgstr "Tło"
-
-#: pretty_wallpaper/panel.py:138
-msgid "Background color"
-msgstr "Kolor tła"
-
-#: pretty_wallpaper/panel.py:140
-msgid "_Color"
-msgstr "K_olor"
-
-#: pretty_wallpaper/panel.py:142
-msgid "Image"
-msgstr "Obraz"
-
-#: pretty_wallpaper/panel.py:143
-msgid "Size"
-msgstr "Rozmiar"
-
-#: pretty_wallpaper/panel.py:150
-msgid "No"
-msgstr "Nie"
-
-#: pretty_wallpaper/panel.py:151
-msgid "Yes"
-msgstr "Tak"
-
-#: pretty_wallpaper/panel.py:223
-msgid "Creating wallpaper…"
-msgstr "Tworzenie tapety…"
-
-#: pretty_wallpaper/panel.py:235
+#: pretty_wallpaper/panel.py:280
 msgid "Click to restore this wallpaper now"
 msgstr "Kliknij, aby od razu przywrócić tę tapetę"
 

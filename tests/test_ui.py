@@ -36,7 +36,7 @@ def child():
             window.choose(window.grid.images[0].path)
         elif done and len(results) == 1:
             results.append(desktop.current_wallpaper_uri())
-            window.panel.switches["blur"].set_active(False)
+            window.panel.choices["blur"][False].set_active(True)
             window.panel.switches["shadow"].set_active(False)
         elif done and len(results) == 2:
             from PIL import Image
@@ -374,7 +374,8 @@ def child_languages():
         window.get_child().show_after_restart("file:///x.png", "x.png")
         help_window = help.HelpWindow(window)
         results[file.stem] = (window.get_child().get_preferred_width()[0],
-                              help_window.get_child().get_preferred_width()[0])
+                              help_window.get_child().get_preferred_width()[0],
+                              window.get_child().get_child().get_preferred_height()[1])
     print(json.dumps(results))
 
 
@@ -514,9 +515,11 @@ class Ui(unittest.TestCase):
         """A long text would make the right column wider."""
         with self.run_child("child_languages") as (_profile, results):
             self.assertGreaterEqual(len(results), 12)
-            for language, (panel, help_window) in results.items():
+            for language, (panel, help_window, height) in results.items():
                 self.assertLessEqual(panel, 300, language)  # 280 in English; depends on the font
                 self.assertLessEqual(help_window, 620, language)
+                # Visible without scrolling in a window of the default size
+                self.assertLessEqual(height, 717, language)
 
     def test_choose_and_switch(self):
         from PIL import Image
