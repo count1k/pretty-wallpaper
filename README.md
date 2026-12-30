@@ -75,7 +75,17 @@ If packages are missing, the script shows the command to install them. Run it ag
 `./install.sh --remove` uninstalls the app. Do this before you switch to the `.deb` package, because
 the menu would still start the old copy.
 
-Your settings are kept in both cases.
+### Uninstalling and your data
+
+Uninstalling never deletes your favorites and settings, not even with `sudo apt purge`. They are still
+there if you install the app again. To delete them as well, first choose another wallpaper in the system
+settings, because the current one is deleted too. Then run:
+
+```
+rm -r ~/.config/pretty-wallpaper ~/.local/share/pretty-wallpaper
+```
+
+Your original images and the wallpapers that you have saved permanently are not affected.
 
 ## Good to know
 
