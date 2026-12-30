@@ -85,3 +85,10 @@ The tests use an invisible display and their own profile, so your wallpaper stay
 
 The sample images in the screenshot are from Linux Mint's wallpaper collection, by Jason Leung,
 Jigar Panchal, Milad Fakurian and Pawel Czerwinski (Unsplash License).
+
+## License
+
+Copyright (C) 2026 Count1k
+
+Pretty Wallpaper is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+It comes without any warranty. The sample images in the screenshot are not covered by this license.
