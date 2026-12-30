@@ -18,8 +18,8 @@ fi
 
 if ! /usr/bin/python3 -c "
 import PIL, numpy, cairo, gi
-gi.require_version('Gtk', '3.0'); gi.require_version('GnomeDesktop', '3.0')" 2>/dev/null; then
-    echo "Es fehlen Pakete: sudo apt install python3-pil python3-numpy python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gnomedesktop-3.0" >&2
+gi.require_version('Gtk', '3.0'); gi.require_version('GnomeDesktop', '3.0')" 2>/dev/null || ! command -v msgfmt >/dev/null; then
+    echo "Es fehlen Pakete: sudo apt install python3-pil python3-numpy python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gnomedesktop-3.0 gettext" >&2
     exit 1
 fi
 rm -rf "$app"

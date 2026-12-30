@@ -2,42 +2,129 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 10:55+0100\n"
+"POT-Creation-Date: 2026-12-30 11:11+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pretty_wallpaper/app.py:87
-msgid "Image options"
-msgstr "Bildoptionen"
-
-#: pretty_wallpaper/app.py:88
-msgid "Appearance of the wallpaper"
-msgstr "Aussehen des Hintergrundbilds"
-
-#: pretty_wallpaper/app.py:94
+#: pretty_wallpaper/app.py:109
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr "Größe der Vorschaubilder (Strg + Mausrad)"
 
-#: pretty_wallpaper/app.py:107
+#: pretty_wallpaper/app.py:123 pretty_wallpaper/sidebar.py:58
+msgid "Favorites"
+msgstr "Favoriten"
+
+#: pretty_wallpaper/app.py:126 pretty_wallpaper/sidebar.py:71
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+#: pretty_wallpaper/app.py:139
+msgid "This folder cannot be opened."
+msgstr "Dieser Ordner kann nicht geöffnet werden."
+
+#: pretty_wallpaper/app.py:142
+msgid "None of your favorites can be found at the moment."
+msgstr "Keiner deiner Favoriten ist gerade auffindbar."
+
+#: pretty_wallpaper/app.py:143
+msgid "No favorites yet. Click the heart on an image to add it."
+msgstr ""
+"Noch keine Favoriten. Klicke auf das Herz an einem Bild, um es hinzuzufügen."
+
+#: pretty_wallpaper/app.py:145
+msgid "There are no images in this folder."
+msgstr "In diesem Ordner sind keine Bilder."
+
+#: pretty_wallpaper/app.py:147
+msgid "{} image"
+msgid_plural "{} images"
+msgstr[0] "{} Bild"
+msgstr[1] "{} Bilder"
+
+#: pretty_wallpaper/app.py:150
+msgid "{} not available"
+msgstr "{} nicht verfügbar"
+
+#: pretty_wallpaper/app.py:167
+msgid "The favorites could not be saved."
+msgstr "Die Favoriten konnten nicht gespeichert werden."
+
+#: pretty_wallpaper/app.py:241
+msgid "The previous wallpaper no longer exists."
+msgstr "Das vorherige Hintergrundbild existiert nicht mehr."
+
+#: pretty_wallpaper/app.py:264 pretty_wallpaper/app.py:282
+msgid "The wallpaper could not be saved."
+msgstr "Das Hintergrundbild konnte nicht gespeichert werden."
+
+#: pretty_wallpaper/app.py:288
+msgid "Saved in {}"
+msgstr "Gespeichert in {}"
+
+#: pretty_wallpaper/app.py:318
+msgid "Could not create the wallpaper from “{}”."
+msgstr "Aus „{}“ konnte kein Hintergrundbild erstellt werden."
+
+#: pretty_wallpaper/app.py:375
+msgid "Pretty Wallpaper needs the Cinnamon desktop."
+msgstr "Pretty Wallpaper benötigt den Cinnamon-Desktop."
+
+#: pretty_wallpaper/panel.py:41
+msgid "Current wallpaper"
+msgstr "Aktuelles Hintergrundbild"
+
+#: pretty_wallpaper/panel.py:55
+msgid "Back"
+msgstr "Zurück"
+
+#: pretty_wallpaper/panel.py:57
+msgid "Back to the previous wallpaper (Alt + Left)"
+msgstr "Zurück zum vorherigen Hintergrundbild (Alt + Links)"
+
+#: pretty_wallpaper/panel.py:59
+msgid "Save permanently"
+msgstr "Dauerhaft speichern"
+
+#: pretty_wallpaper/panel.py:61
+msgid "Save the current wallpaper in your pictures folder (Ctrl + S)"
+msgstr "Aktuelles Hintergrundbild im Bilderordner speichern (Strg + S)"
+
+#: pretty_wallpaper/panel.py:69
+msgid "Background"
+msgstr "Hintergrund"
+
+#: pretty_wallpaper/panel.py:70
+msgid "_Blurred"
+msgstr "_Unscharf"
+
+#: pretty_wallpaper/panel.py:71
+msgid "Blurred copy of the image, instead of a plain color"
+msgstr "Unscharfe Kopie des Bildes statt einer einfarbigen Fläche"
+
+#: pretty_wallpaper/panel.py:74
 msgid "Background color"
 msgstr "Hintergrundfarbe"
 
-#: pretty_wallpaper/app.py:120
-msgid "_Blurred background"
-msgstr "_Unscharfer Hintergrund"
+#: pretty_wallpaper/panel.py:76
+msgid "_Color"
+msgstr "_Farbe"
 
-#: pretty_wallpaper/app.py:121
+#: pretty_wallpaper/panel.py:78
+msgid "Image"
+msgstr "Bild"
+
+#: pretty_wallpaper/panel.py:80
 msgid "_Shadow"
 msgstr "_Schatten"
 
-#: pretty_wallpaper/app.py:122
+#: pretty_wallpaper/panel.py:82
 msgid "Keep _panel clear"
 msgstr "_Taskleiste freihalten"
 
-#: pretty_wallpaper/app.py:123
+#: pretty_wallpaper/panel.py:83
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
@@ -45,105 +132,50 @@ msgstr ""
 "Bilder verkleinern, die von der Taskleiste verdeckt würden, außer sie wird "
 "automatisch ausgeblendet"
 
-#: pretty_wallpaper/app.py:124
-msgid "_Enlarge small images"
-msgstr "_Kleine Bilder vergrößern"
-
-#: pretty_wallpaper/app.py:125
-msgid "Enlarge up to twice the size, sharpen edges and smooth noise"
-msgstr ""
-"Bis zur doppelten Größe vergrößern, Kanten schärfen und Rauschen glätten"
-
-#: pretty_wallpaper/app.py:126
+#: pretty_wallpaper/panel.py:84
 msgid "Black and _white"
 msgstr "Schwarz_weiß"
 
-#: pretty_wallpaper/app.py:132
-msgid "Background _color"
-msgstr "Hintergrund_farbe"
+#: pretty_wallpaper/panel.py:85
+msgid "With more contrast. Applies to the image and the background"
+msgstr "Mit mehr Kontrast. Gilt für Bild und Hintergrund"
 
-#: pretty_wallpaper/app.py:154
-msgid "Save permanently"
-msgstr "Dauerhaft speichern"
+#: pretty_wallpaper/panel.py:93
+msgid "As large as possible, but small images are not enlarged"
+msgstr "So groß wie möglich, kleine Bilder werden aber nicht vergrößert"
 
-#: pretty_wallpaper/app.py:156
-msgid "Save the current wallpaper in your pictures folder (Ctrl + S)"
-msgstr "Aktuelles Hintergrundbild im Bilderordner speichern (Strg + S)"
+#: pretty_wallpaper/panel.py:93
+msgid "Normal"
+msgstr "Normal"
 
-#: pretty_wallpaper/app.py:160
-msgid "Back"
-msgstr "Zurück"
+#: pretty_wallpaper/panel.py:94
+msgid "3/4"
+msgstr "3/4"
 
-#: pretty_wallpaper/app.py:162
-msgid "Back to the previous wallpaper (Alt + Left)"
-msgstr "Zurück zum vorherigen Hintergrundbild (Alt + Links)"
-
-#: pretty_wallpaper/app.py:176 pretty_wallpaper/sidebar.py:58
-msgid "Favorites"
-msgstr "Favoriten"
-
-#: pretty_wallpaper/app.py:179 pretty_wallpaper/sidebar.py:71
-msgid "Loading…"
-msgstr "Wird geladen …"
-
-#: pretty_wallpaper/app.py:192
-msgid "This folder cannot be opened."
-msgstr "Dieser Ordner kann nicht geöffnet werden."
-
-#: pretty_wallpaper/app.py:195
-msgid "None of your favorites can be found at the moment."
-msgstr "Keiner deiner Favoriten ist gerade auffindbar."
-
-#: pretty_wallpaper/app.py:196
-msgid "No favorites yet. Click the heart on an image to add it."
+#: pretty_wallpaper/panel.py:95
+msgid ""
+"At most three quarters of the screen, small images are enlarged up to twice "
+"the size"
 msgstr ""
-"Noch keine Favoriten. Klicke auf das Herz an einem Bild, um es hinzuzufügen."
+"Höchstens drei Viertel des Bildschirms, kleine Bilder werden bis zur "
+"doppelten Größe vergrößert"
 
-#: pretty_wallpaper/app.py:198
-msgid "There are no images in this folder."
-msgstr "In diesem Ordner sind keine Bilder."
+#: pretty_wallpaper/panel.py:96
+msgid "Max"
+msgstr "Max"
 
-#: pretty_wallpaper/app.py:200
-msgid "{} image"
-msgid_plural "{} images"
-msgstr[0] "{} Bild"
-msgstr[1] "{} Bilder"
+#: pretty_wallpaper/panel.py:97
+msgid "As large as possible, small images are enlarged up to twice the size"
+msgstr ""
+"So groß wie möglich, kleine Bilder werden bis zur doppelten Größe vergrößert"
 
-#: pretty_wallpaper/app.py:203
-msgid "{} not available"
-msgstr "{} nicht verfügbar"
+#: pretty_wallpaper/panel.py:105
+msgid "Size"
+msgstr "Größe"
 
-#: pretty_wallpaper/app.py:217
-msgid "The favorites could not be saved."
-msgstr "Die Favoriten konnten nicht gespeichert werden."
-
-#: pretty_wallpaper/app.py:240
+#: pretty_wallpaper/panel.py:145
 msgid "Creating wallpaper…"
 msgstr "Hintergrundbild wird erstellt …"
-
-#: pretty_wallpaper/app.py:263
-msgid "Wallpaper: {}"
-msgstr "Hintergrundbild: {}"
-
-#: pretty_wallpaper/app.py:300
-msgid "The previous wallpaper no longer exists."
-msgstr "Das vorherige Hintergrundbild existiert nicht mehr."
-
-#: pretty_wallpaper/app.py:325 pretty_wallpaper/app.py:343
-msgid "The wallpaper could not be saved."
-msgstr "Das Hintergrundbild konnte nicht gespeichert werden."
-
-#: pretty_wallpaper/app.py:349
-msgid "Saved in {}"
-msgstr "Gespeichert in {}"
-
-#: pretty_wallpaper/app.py:386
-msgid "Could not create the wallpaper from “{}”."
-msgstr "Aus „{}“ konnte kein Hintergrundbild erstellt werden."
-
-#: pretty_wallpaper/app.py:443
-msgid "Pretty Wallpaper needs the Cinnamon desktop."
-msgstr "Pretty Wallpaper benötigt den Cinnamon-Desktop."
 
 #: pretty_wallpaper/sidebar.py:29
 msgid "Home"

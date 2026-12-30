@@ -34,8 +34,8 @@ def child():
             window.choose(window.grid.images[0].path)
         elif done and len(results) == 1:
             results.append(desktop.current_wallpaper_uri())
-            window.switches["blur"].set_active(False)
-            window.switches["shadow"].set_active(False)
+            window.panel.switches["blur"].set_active(False)
+            window.panel.switches["shadow"].set_active(False)
         elif done:
             results.append(desktop.current_wallpaper_uri())
             window.close()
@@ -62,12 +62,12 @@ def child_back():
     def state():
         window = application.get_active_window()
         return [os.path.basename(window.config["source"]), desktop.snapshot() == before,
-                window.back_button.get_sensitive(), len(window.config["history"])]
+                window.panel.back_button.get_sensitive(), len(window.config["history"])]
 
     def steps(window):
         yield
         for action in (lambda: window.choose(window.grid.images[0].path),
-                       lambda: window.switches["shadow"].set_active(False),
+                       lambda: window.panel.switches["shadow"].set_active(False),
                        lambda: window.choose(window.grid.images[1].path),
                        window.go_back, window.go_back):
             action()

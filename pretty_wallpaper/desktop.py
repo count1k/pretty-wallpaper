@@ -23,13 +23,24 @@ def primary_screen_size():
     return int(match[1]), int(match[2])
 
 
+def _primary_monitor():
+    display = Gdk.Display.get_default()
+    return display.get_primary_monitor() or display.get_monitor(0)
+
+
+def primary_monitor_size():
+    """Size in the units of GTK, for layout. Main thread only."""
+    monitor = _primary_monitor()
+    geometry = monitor and monitor.get_geometry()
+    return (geometry.width, geometry.height) if geometry and geometry.width else (16, 9)
+
+
 def panel_margins():
     """Space taken by panels on the main screen: left, top, right, bottom, as fractions of its size.
 
     Cinnamon reserves no space for panels that hide automatically. Main thread only.
     """
-    display = Gdk.Display.get_default()
-    monitor = display.get_primary_monitor() or display.get_monitor(0)
+    monitor = _primary_monitor()
     if not monitor:
         return 0, 0, 0, 0
     screen, free = monitor.get_geometry(), monitor.get_workarea()

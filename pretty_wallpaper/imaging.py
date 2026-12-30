@@ -15,13 +15,20 @@ SHADOW_OPACITY = 0.75
 MAX_ENLARGEMENT = 2        # beyond that, even good images look mushy
 BLUR_WORK_WIDTH = 320      # the blur is computed on a small copy, which is much faster
 
+SIZES = (
+    "normal",           # as large as possible, but never enlarged
+    "three_quarters",   # at most 3/4 of the free width and height, small images are enlarged
+    "max",              # as large as possible, small images are enlarged
+)
+LUMA = np.array([0.299, 0.587, 0.114], dtype=np.float32)
+
 
 @dataclass(frozen=True)
 class Options:
     blur: bool = True               # blurred copy of the image as background, else plain color
     shadow: bool = True
     color: tuple = (0, 0, 0)        # background color without blur
-    enlarge: bool = False           # small images, up to MAX_ENLARGEMENT
+    size: str = "normal"            # one of SIZES
     grayscale: bool = False         # image and background
 
 
@@ -107,6 +114,40 @@ def enlarge(img, size):
     return Image.composite(sharp, smooth, mask).convert("RGBA")
 
 
+def contrast_curve(img):
+    """Return the output gray level for each of the 256 input levels, adapted to the image.
+
+    Different colors often become similar grays, which looks dull. So the darkest parts
+    become almost black, the brightest almost white, and the middle tones get steeper.
+    """
+    histogram = np.array(img.convert("L").histogram(img.getchannel("A")), dtype=float)
+    if not histogram.any():
+        return np.arange(256, dtype=float)  # completely transparent
+    share = histogram.cumsum() / histogram.sum()
+    black, median, white = np.searchsorted(share, (0.005, 0.5, 0.995))
+    # Limited, so that fog stays foggy and night stays dark.
+    black, white = min(black, 40), max(white, 205)
+    levels = ((np.arange(256) - black) / (white - black)).clip(0, 1)
+    # S-curve around the typical brightness, which therefore does not change.
+    center = min(max(levels[median], 0.3), 0.6)
+    lower = center * (levels / center) ** 1.25
+    upper = 1 - (1 - center) * ((1 - levels) / (1 - center)) ** 1.25
+    return np.where(levels < center, lower, upper) * 255
+
+
+def apply_curve(rgb, curve):
+    """Turn a color array into gray levels, in floating point to avoid visible banding."""
+    return np.interp(rgb @ LUMA, np.arange(256), curve).astype(np.float32)
+
+
+def to_grayscale(img, curve):
+    gray = apply_curve(np.asarray(img.convert("RGB"), dtype=np.float32), curve)
+    gray += np.random.default_rng(1).uniform(-0.5, 0.5, gray.shape)
+    result = Image.fromarray(gray.round().clip(0, 255).astype(np.uint8)).convert("RGBA")
+    result.putalpha(img.getchannel("A"))
+    return result
+
+
 def compose(img, size, options=Options(), margins=(0, 0, 0, 0)):
     """Return the finished wallpaper for one screen of `size` pixels.
 
@@ -117,14 +158,18 @@ def compose(img, size, options=Options(), margins=(0, 0, 0, 0)):
     free_width, free_height = width - left - right, height - top - bottom
 
     # Fit to the free area. Small images are only enlarged on request.
-    limit = MAX_ENLARGEMENT if options.enlarge else 1
-    scale = min(free_width / img.width, free_height / img.height, limit)
+    limit = 1 if options.size == "normal" else MAX_ENLARGEMENT
+    share = 0.75 if options.size == "three_quarters" else 1
+    scale = min(share * free_width / img.width, share * free_height / img.height, limit)
     fitted = img
     fitted_size = max(1, round(img.width * scale)), max(1, round(img.height * scale))
     if scale < 1:
         fitted = img.resize(fitted_size, Image.LANCZOS)
     elif scale > 1:
         fitted = enlarge(img, fitted_size)
+    if options.grayscale:
+        curve = contrast_curve(img)
+        fitted = to_grayscale(fitted, curve)
     layer = Image.new("RGBA", size)
     layer.paste(fitted, (left + (free_width - fitted.width) // 2,
                          top + (free_height - fitted.height) // 2))
@@ -134,6 +179,8 @@ def compose(img, size, options=Options(), margins=(0, 0, 0, 0)):
     else:
         if options.blur:
             canvas = blurred_background(img, size)
+            if options.grayscale:
+                canvas = np.repeat(apply_curve(canvas, curve)[..., None], 3, axis=-1)
         else:
             canvas = np.full((height, width, 3), options.color, dtype=np.float32)
         if options.shadow:
@@ -144,5 +191,5 @@ def compose(img, size, options=Options(), margins=(0, 0, 0, 0)):
         result = Image.fromarray(canvas.round().clip(0, 255).astype(np.uint8)).convert("RGBA")
     result.alpha_composite(layer)
     if options.grayscale:
-        result = result.convert("L")
+        result = result.convert("L")  # the plain background color
     return result.convert("RGB")

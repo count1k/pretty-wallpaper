@@ -42,10 +42,10 @@ def _roots():
 class Sidebar(Gtk.TreeView):
     __gsignals__ = {"folder-selected": (GObject.SignalFlags.RUN_FIRST, None, (object,))}
 
-    def __init__(self):
+    def __init__(self, **properties):
         self._store = Gtk.TreeStore(object, str, str, bool)
         super().__init__(model=self._store, headers_visible=False, enable_search=True,
-                         search_column=NAME)
+                         search_column=NAME, **properties)
         column = Gtk.TreeViewColumn()
         icon, text = Gtk.CellRendererPixbuf(), Gtk.CellRendererText()
         column.pack_start(icon, False)

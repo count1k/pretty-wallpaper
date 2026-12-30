@@ -8,6 +8,7 @@ from pathlib import Path
 from gi.repository import GLib
 
 from . import NAME
+from .imaging import SIZES
 
 CONFIG_FILE = Path(GLib.get_user_config_dir()) / NAME / "settings.json"
 WALLPAPER_DIR = Path(GLib.get_user_data_dir()) / NAME
@@ -18,10 +19,10 @@ DEFAULTS = {
     "blur": True,
     "shadow": True,
     "color": [0, 0, 0],
-    "enlarge": False,
+    "size": "normal",        # one of imaging.SIZES
     "grayscale": False,
     "avoid_panel": True,     # keep the image clear of the panel
-    "window": [1100, 720],
+    "window": [1280, 760],
     "source": "",            # original image of the current wallpaper
     "output": "",            # file generated from it
     # Earlier wallpapers, newest last: {"source": path}, or desktop.snapshot() for foreign ones
@@ -38,6 +39,10 @@ class Config:
         except (OSError, ValueError):
             return
         if isinstance(stored, dict):
+            if stored.get("enlarge") is True:  # up to version 0.1
+                stored.setdefault("size", "max")
+            if stored.get("size") not in SIZES:
+                stored.pop("size", None)
             # Ignore unknown keys and values of the wrong type, e.g. after manual edits.
             self._values.update((key, value) for key, value in stored.items()
                                 if key in DEFAULTS and self._valid(value, DEFAULTS[key]))

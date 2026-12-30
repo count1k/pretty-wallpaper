@@ -59,14 +59,36 @@ class Compose(unittest.TestCase):
         result = compose(Image.new("RGBA", (20, 10), "red"), SIZE, Options(False, False))
         self.assertEqual(int((np.asarray(result)[..., 0] == 255).sum()), 200)
 
-    def test_enlarge_small_images(self):
-        options = Options(blur=False, shadow=False, color=(0, 0, 255), enlarge=True)
-        for size, expected in (((100, 80), (200, 160)), ((400, 100), (640, 160)), ((100, 300), (120, 360)),
-                               ((640, 360), (640, 360)), ((1280, 720), (640, 360))):
-            for alpha in (255, 128):
-                image = Image.new("RGBA", size, (255, 0, 0, alpha))
-                red = np.asarray(compose(image, SIZE, options))[..., 0] > 60
-                self.assertEqual((int(red.any(0).sum()), int(red.any(1).sum())), expected)
+    def test_sizes(self):
+        cases = (((100, 80), (100, 80), (200, 160), (200, 160)),
+                 ((400, 100), (400, 100), (480, 120), (640, 160)),
+                 ((640, 360), (640, 360), (480, 270), (640, 360)),
+                 ((1280, 720), (640, 360), (480, 270), (640, 360)),
+                 ((300, 1200), (90, 360), (68, 270), (90, 360)))
+        for size, *expected in cases:
+            for name, result in zip(imaging.SIZES, expected):
+                options = Options(blur=False, shadow=False, color=(0, 0, 255), size=name)
+                for alpha in (255, 128):
+                    image = Image.new("RGBA", size, (255, 0, 0, alpha))
+                    red = np.asarray(compose(image, SIZE, options))[..., 0] > 60
+                    self.assertEqual((int(red.any(0).sum()), int(red.any(1).sum())), result, (size, name))
+
+    def test_contrast_curve(self):
+        def image(low, high):
+            levels = np.linspace(low, high, 256).round().astype(np.uint8)
+            return Image.fromarray(np.tile(levels, (64, 1))).convert("RGBA")
+        for low, high in ((0, 255), (40, 200), (120, 180), (5, 60), (90, 90)):
+            curve = imaging.contrast_curve(image(low, high))
+            self.assertTrue((np.diff(curve) >= 0).all())
+            self.assertTrue(curve.min() >= 0 and curve.max() <= 255)
+        dull = imaging.contrast_curve(image(40, 200))
+        self.assertLess(dull[41], 5)
+        self.assertGreater(dull[199], 240)
+        fog = imaging.contrast_curve(image(120, 180))
+        self.assertGreater(fog[120], 60)        # does not become black
+        night = imaging.contrast_curve(image(5, 60))
+        self.assertLess(night[60], 100)         # does not become bright
+        imaging.contrast_curve(Image.new("RGBA", (5, 5)))   # transparent: no error
 
     def test_grayscale_includes_the_background(self):
         for options in (Options(grayscale=True), Options(False, True, (200, 30, 90), grayscale=True)):
@@ -118,6 +140,14 @@ class Files(unittest.TestCase):
             (self.folder / name).mkdir()
         (self.folder / "file").touch()
         self.assertEqual([name for _path, name in files.list_folders(str(self.folder))], ["a", "b"])
+
+    def test_config_size(self):
+        file = self.folder / "settings.json"
+        for stored, expected in (({"enlarge": True}, "max"), ({"enlarge": False}, "normal"),
+                                 ({"enlarge": True, "size": "three_quarters"}, "three_quarters"),
+                                 ({"size": "huge"}, "normal"), ({"size": []}, "normal")):
+            file.write_text(json.dumps(stored))
+            self.assertEqual(Config(file)["size"], expected)
 
     def test_config_history(self):
         file = self.folder / "settings.json"
@@ -180,7 +210,7 @@ class Files(unittest.TestCase):
             file.write_text(text)
             config = Config(file)
             self.assertIs(config["blur"], True)
-            self.assertEqual((config["color"], config["window"]), ([0, 0, 0], [1100, 720]))
+            self.assertEqual((config["color"], config["window"]), ([0, 0, 0], [1280, 760]))
         config["folder"] = os.fsdecode(b"/bad\xff")
         config.save()
         self.assertEqual(Config(file)["folder"], os.fsdecode(b"/bad\xff"))

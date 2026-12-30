@@ -1,0 +1,177 @@
+"""Column on the right: the current wallpaper and the image options, always visible."""
+import threading
+
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
+
+from . import desktop
+from .i18n import _
+
+WIDTH = 256
+
+
+class Panel(Gtk.ScrolledWindow):
+    __gsignals__ = {name: (GObject.SignalFlags.RUN_FIRST, None, ())
+                    for name in ("options-changed", "back-clicked", "save-clicked")}
+
+    def __init__(self, config):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.switches = {}
+        self._uri = None    # wallpaper shown in the preview
+        self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        self._box.set_size_request(WIDTH, -1)
+        self.add(self._box)
+        self._build_current()
+        self._build_options(config)
+        self._update_color_button()
+
+    # --- Widgets -------------------------------------------------------------
+
+    def _add_heading(self, text, extra=None):
+        first = not self._box.get_children()
+        row = Gtk.Box(spacing=8, margin_top=0 if first else 12)
+        label = Gtk.Label(xalign=0)
+        label.set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        row.pack_start(label, False, False, 0)
+        if extra:
+            row.pack_start(extra, False, False, 0)
+        self._box.pack_start(row, False, False, 0)
+
+    def _build_current(self):
+        self._spinner = Gtk.Spinner()
+        self._add_heading(_("Current wallpaper"), self._spinner)
+
+        # The space is reserved, so that nothing below jumps when the wallpaper changes.
+        width, height = desktop.primary_monitor_size()
+        self._preview_height = max(100, min(WIDTH, round(WIDTH * height / width)))
+        self._preview = Gtk.Image()
+        self._preview.set_size_request(WIDTH, self._preview_height)
+        self._name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        self._note = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        self._note.get_style_context().add_class("dim-label")
+        for widget in (self._preview, self._name, self._note):
+            self._box.pack_start(widget, False, False, 0)
+
+        self.back_button = Gtk.Button(
+            label=_("Back"), sensitive=False, always_show_image=True,
+            image=Gtk.Image.new_from_icon_name("edit-undo-symbolic", Gtk.IconSize.BUTTON))
+        self.back_button.set_tooltip_text(_("Back to the previous wallpaper (Alt + Left)"))
+        self.back_button.connect("clicked", lambda _button: self.emit("back-clicked"))
+        self.save_button = Gtk.Button(label=_("Save permanently"), sensitive=False)
+        self.save_button.set_tooltip_text(
+            _("Save the current wallpaper in your pictures folder (Ctrl + S)"))
+        self.save_button.connect("clicked", lambda _button: self.emit("save-clicked"))
+        buttons = Gtk.Box(spacing=8)
+        buttons.pack_start(self.back_button, False, False, 0)
+        buttons.pack_start(self.save_button, True, True, 0)
+        self._box.pack_start(buttons, False, False, 0)
+
+    def _build_options(self, config):
+        self._add_heading(_("Background"))
+        self._add_switch(config, "blur", _("_Blurred"),
+                         _("Blurred copy of the image, instead of a plain color"))
+        red, green, blue = (value / 255 for value in config["color"])
+        self.color_button = Gtk.ColorButton(rgba=Gdk.RGBA(red, green, blue, 1),
+                                            title=_("Background color"))
+        self.color_button.connect("color-set", self._on_changed)
+        self._color_row = self._add_row(_("_Color"), self.color_button)
+
+        self._add_heading(_("Image"))
+        self._add_sizes(config["size"])
+        self._add_switch(config, "shadow", _("_Shadow"))
+        self._add_switch(
+            config, "avoid_panel", _("Keep _panel clear"),
+            _("Shrink images that would be covered by the panel, unless it hides automatically"))
+        self._add_switch(config, "grayscale", _("Black and _white"),
+                         _("With more contrast. Applies to the image and the background"))
+
+    def _add_sizes(self, active):
+        buttons = Gtk.Box()
+        buttons.get_style_context().add_class("linked")
+        self.size_buttons = {}
+        group = None
+        for size, text, tooltip in (
+                ("normal", _("Normal"), _("As large as possible, but small images are not enlarged")),
+                ("three_quarters", _("3/4"),
+                 _("At most three quarters of the screen, small images are enlarged up to twice the size")),
+                ("max", _("Max"),
+                 _("As large as possible, small images are enlarged up to twice the size"))):
+            button = Gtk.RadioButton(label=text, tooltip_text=tooltip, draw_indicator=False, group=group)
+            group = group or button
+            self.size_buttons[size] = button
+            buttons.pack_start(button, False, False, 0)
+        self.size_buttons[active].set_active(True)
+        for button in self.size_buttons.values():
+            button.connect("toggled", self._on_size_toggled)
+        self._add_row(_("Size"), buttons)
+
+    def _on_size_toggled(self, button):
+        if button.get_active():  # the other button of the pair reports as well
+            self._on_changed()
+
+    def _add_switch(self, config, name, text, tooltip=None):
+        self.switches[name] = switch = Gtk.Switch(active=config[name], valign=Gtk.Align.CENTER)
+        switch.connect("notify::active", self._on_changed)
+        self._add_row(text, switch, tooltip)
+
+    def _add_row(self, text, widget, tooltip=None):
+        row = Gtk.Box(spacing=12, tooltip_text=tooltip)
+        label = Gtk.Label(label=text, use_underline=True, mnemonic_widget=widget, xalign=0)
+        row.pack_start(label, True, True, 0)
+        row.pack_end(widget, False, False, 0)
+        self._box.pack_start(row, False, False, 0)
+        return row
+
+    # --- Options -------------------------------------------------------------
+
+    def values(self):
+        """Return all options, with the names and types of the configuration."""
+        rgba = self.color_button.get_rgba()
+        values = {name: switch.get_active() for name, switch in self.switches.items()}
+        values["size"] = next(size for size, button in self.size_buttons.items() if button.get_active())
+        values["color"] = [round(value * 255) for value in (rgba.red, rgba.green, rgba.blue)]
+        return values
+
+    def _on_changed(self, *_args):
+        self._update_color_button()
+        self.emit("options-changed")
+
+    def _update_color_button(self):
+        self._color_row.set_sensitive(not self.switches["blur"].get_active())
+
+    # --- Current wallpaper ---------------------------------------------------
+
+    def set_busy(self, busy):
+        self._spinner.set_property("active", busy)
+        self.set_note(_("Creating wallpaper…") if busy else "")
+
+    def set_note(self, text):
+        self._note.set_text(text)
+        self._note.set_tooltip_text(text or None)
+
+    def show_wallpaper(self, uri, name):
+        self._name.set_text(name)
+        self._name.set_tooltip_text(name or None)
+        if uri == self._uri:
+            return
+        self._uri = uri
+        scale = self.get_scale_factor()
+
+        def work():
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    Gio.File.new_for_uri(uri).get_path(), WIDTH * scale,
+                    self._preview_height * scale, True)
+            except (GLib.Error, TypeError):  # missing, broken or not a local file
+                pixbuf = None
+            GLib.idle_add(done, pixbuf)
+
+        def done(pixbuf):
+            if uri == self._uri:  # otherwise the wallpaper has changed again
+                if pixbuf:
+                    self._preview.set_from_surface(
+                        Gdk.cairo_surface_create_from_pixbuf(pixbuf, scale, None))
+                else:
+                    self._preview.set_from_icon_name("image-x-generic-symbolic", Gtk.IconSize.DIALOG)
+            return GLib.SOURCE_REMOVE
+
+        threading.Thread(target=work, daemon=True).start()

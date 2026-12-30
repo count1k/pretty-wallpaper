@@ -4,13 +4,14 @@ import sys
 import threading
 from pathlib import Path
 
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 from . import APP_ID, desktop, favorites, files
 from .config import WALLPAPER_DIR, Config
 from .grid import MAX_SIZE, MIN_SIZE, SIZE_STEP, ImageGrid
 from .i18n import _, ngettext
 from .imaging import Options
+from .panel import Panel
 from .renderer import WallpaperRenderer
 from .saving import save_copy
 from .sidebar import Sidebar
@@ -34,8 +35,6 @@ class Window(Gtk.ApplicationWindow):
 
         self._watch = desktop.watch_wallpaper(self._update_current)
         self._update_current()
-        if self._shows_own_wallpaper():
-            self._show_current_name()
         folder = self.config["folder"]
         if not folder:
             folder = (GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
@@ -46,7 +45,9 @@ class Window(Gtk.ApplicationWindow):
     # --- Widgets -------------------------------------------------------------
 
     def _build(self):
-        self.sidebar = Sidebar()
+        # Without a selection, a tree selects its first row when it gets the focus. At the start,
+        # this would open the favorites instead of the last folder, see open_folder().
+        self.sidebar = Sidebar(can_focus=False)
         self.sidebar.connect("folder-selected", lambda _view, folder: self.open_folder(folder))
         self.grid = ImageGrid(self.favorites)
         self.grid.connect("heart-clicked", lambda _view, path: self._toggle_favorite(path))
@@ -63,14 +64,22 @@ class Window(Gtk.ApplicationWindow):
         paned.pack1(self._scrolled(self.sidebar), False, False)
         paned.pack2(self._stack, True, False)
 
+        self.panel = Panel(self.config)
+        self.panel.connect("options-changed", self._on_options_changed)
+        self.panel.connect("back-clicked", lambda _panel: self.go_back())
+        self.panel.connect("save-clicked", lambda _panel: self.save_permanently())
+        columns = Gtk.Box()
+        columns.pack_start(paned, True, True, 0)
+        columns.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+        columns.pack_start(self.panel, False, False, 0)
+
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.pack_start(self._build_toolbar(), False, False, 0)
         box.pack_start(self._build_error_bar(), False, False, 0)
-        box.pack_start(paned, True, True, 0)
+        box.pack_start(columns, True, True, 0)
+        box.pack_start(Gtk.Separator(), False, False, 0)
         box.pack_start(self._build_status_bar(), False, False, 0)
         self.add(box)
         box.show_all()
-        self._update_color_button()
 
         self.connect("key-press-event", self._on_key_press)
         self.connect("delete-event", self._on_delete)
@@ -80,63 +89,6 @@ class Window(Gtk.ApplicationWindow):
         scrolled = Gtk.ScrolledWindow()
         scrolled.add(child)
         return scrolled
-
-    def _build_toolbar(self):
-        bar = Gtk.Box(spacing=8, margin=8)
-
-        button = Gtk.MenuButton(label=_("Image options"), popover=self._build_options())
-        button.set_tooltip_text(_("Appearance of the wallpaper"))
-        bar.pack_start(button, False, False, 0)
-
-        self.size = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, MIN_SIZE, MAX_SIZE, SIZE_STEP)
-        self.size.set_draw_value(False)
-        self.size.set_size_request(180, -1)
-        self.size.set_tooltip_text(_("Thumbnail size (Ctrl + mouse wheel)"))
-        self.size.connect("value-changed", self._on_size_changed)
-        self.size.set_value(self.config["thumbnail_size"])
-        self.grid.set_size(int(self.size.get_value()))
-        bar.pack_end(self.size, False, False, 0)
-        bar.pack_end(Gtk.Image(icon_name="image-x-generic-symbolic"), False, False, 0)
-        return bar
-
-    def _build_options(self):
-        grid = Gtk.Grid(row_spacing=10, column_spacing=24, margin=12)
-        self.switches = {}
-        red, green, blue = (value / 255 for value in self.config["color"])
-        self.color = Gtk.ColorButton(rgba=Gdk.RGBA(red, green, blue, 1), halign=Gtk.Align.END,
-                                     title=_("Background color"))
-        self.color.connect("color-set", self._on_option_changed)
-
-        def add_row(text, widget, tooltip=None):
-            row = len(grid.get_children()) // 2
-            label = Gtk.Label(label=text, use_underline=True, mnemonic_widget=widget, xalign=0,
-                              hexpand=True, tooltip_text=tooltip)
-            widget.set_tooltip_text(tooltip)
-            grid.attach(label, 0, row, 1, 1)
-            grid.attach(widget, 1, row, 1, 1)
-            return label
-
-        for name, text, tooltip in (
-                ("blur", _("_Blurred background"), None),
-                ("shadow", _("_Shadow"), None),
-                ("avoid_panel", _("Keep _panel clear"),
-                 _("Shrink images that would be covered by the panel, unless it hides automatically")),
-                ("enlarge", _("_Enlarge small images"),
-                 _("Enlarge up to twice the size, sharpen edges and smooth noise")),
-                ("grayscale", _("Black and _white"), None)):
-            switch = Gtk.Switch(active=self.config[name], halign=Gtk.Align.END)
-            switch.connect("notify::active", self._on_option_changed)
-            self.switches[name] = switch
-            add_row(text, switch, tooltip)
-            if name == "blur":
-                self._color_label = add_row(_("Background _color"), self.color)
-
-        popover = Gtk.Popover()
-        popover.add(grid)
-        # An open popover would swallow the first click in the color dialog.
-        self.color.connect("clicked", lambda _button: popover.popdown())
-        grid.show_all()
-        return popover
 
     def _build_error_bar(self):
         self._error = Gtk.InfoBar(message_type=Gtk.MessageType.ERROR, show_close_button=True,
@@ -148,23 +100,18 @@ class Window(Gtk.ApplicationWindow):
 
     def _build_status_bar(self):
         bar = Gtk.Box(spacing=8, margin_start=8, margin_end=8, margin_top=4, margin_bottom=4)
-        self._folder_label = Gtk.Label(ellipsize=1, xalign=0)  # Pango.EllipsizeMode.START
-        self._status_label = Gtk.Label(ellipsize=2)            # Pango.EllipsizeMode.MIDDLE
-        self._spinner = Gtk.Spinner()
-        self.save_button = Gtk.Button(label=_("Save permanently"), sensitive=False)
-        self.save_button.set_tooltip_text(
-            _("Save the current wallpaper in your pictures folder (Ctrl + S)"))
-        self.save_button.connect("clicked", lambda _button: self.save_permanently())
-        bar.pack_end(self.save_button, False, False, 0)
-        self.back_button = Gtk.Button(
-            label=_("Back"), sensitive=False, always_show_image=True,
-            image=Gtk.Image.new_from_icon_name("edit-undo-symbolic", Gtk.IconSize.BUTTON))
-        self.back_button.set_tooltip_text(_("Back to the previous wallpaper (Alt + Left)"))
-        self.back_button.connect("clicked", lambda _button: self.go_back())
-        bar.pack_end(self.back_button, False, False, 0)
+        self._folder_label = Gtk.Label(ellipsize=Pango.EllipsizeMode.START, xalign=0)
         bar.pack_start(self._folder_label, True, True, 0)
-        bar.pack_end(self._status_label, False, False, 0)
-        bar.pack_end(self._spinner, False, False, 0)
+
+        self.size = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, MIN_SIZE, MAX_SIZE, SIZE_STEP)
+        self.size.set_draw_value(False)
+        self.size.set_size_request(180, -1)
+        self.size.set_tooltip_text(_("Thumbnail size (Ctrl + mouse wheel)"))
+        self.size.connect("value-changed", self._on_size_changed)
+        self.size.set_value(self.config["thumbnail_size"])
+        self.grid.set_size(int(self.size.get_value()))
+        bar.pack_end(self.size, False, False, 0)
+        bar.pack_end(Gtk.Image(icon_name="image-x-generic-symbolic"), False, False, 0)
         return bar
 
     # --- Folder --------------------------------------------------------------
@@ -204,6 +151,9 @@ class Window(Gtk.ApplicationWindow):
                 self._folder_label.set_text(f"{name}  ·  {count}")
                 self.grid.set_images(result)
                 self._stack.set_visible_child_name("grid")
+            if not self.sidebar.get_can_focus():
+                self.grid.grab_focus()
+                self.sidebar.set_can_focus(True)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, daemon=True).start()
@@ -223,13 +173,6 @@ class Window(Gtk.ApplicationWindow):
 
     # --- Wallpaper -----------------------------------------------------------
 
-    def _options(self):
-        rgba = self.color.get_rgba()
-        switches = {name: switch.get_active() for name, switch in self.switches.items()}
-        del switches["avoid_panel"]  # depends on the desktop, see choose()
-        color = tuple(round(value * 255) for value in (rgba.red, rgba.green, rgba.blue))
-        return Options(**switches, color=color)
-
     def choose(self, path):
         self._going_back = False
         self._request(path)
@@ -237,11 +180,12 @@ class Window(Gtk.ApplicationWindow):
     def _request(self, path):
         self._requested = path
         self._error.hide()
-        self._status_label.set_text(_("Creating wallpaper…"))
-        self._spinner.start()
+        self.panel.set_busy(True)
         self._update_current()
-        margins = desktop.panel_margins() if self.switches["avoid_panel"].get_active() else (0, 0, 0, 0)
-        self._renderer.request(path, self._options(), margins)
+        values = self.panel.values()
+        margins = desktop.panel_margins() if values.pop("avoid_panel") else (0, 0, 0, 0)
+        values["color"] = tuple(values["color"])
+        self._renderer.request(path, Options(**values), margins)
 
     def _shows_own_wallpaper(self):
         """False if the wallpaper has been changed by another program since."""
@@ -249,18 +193,15 @@ class Window(Gtk.ApplicationWindow):
         return bool(output) and desktop.current_wallpaper_uri() == Path(output).as_uri()
 
     def _update_current(self):
-        """Update everything that depends on whether the wallpaper comes from this app."""
+        """Update everything that shows the current wallpaper or depends on where it comes from."""
         own = self._shows_own_wallpaper()
         self.grid.set_current(self.config["source"] if own else None)
-        self.save_button.set_sensitive(
+        self.panel.save_button.set_sensitive(
             own and not self._requested and self._saved != self.config["output"])
-        self.back_button.set_sensitive(bool(self.config["history"] or self._requested))
-        if not own and not self._requested:
-            self._status_label.set_text("")
-
-    def _show_current_name(self):
-        self._status_label.set_text(
-            _("Wallpaper: {}").format(GLib.filename_display_basename(self.config["source"])))
+        self.panel.back_button.set_sensitive(bool(self.config["history"] or self._requested))
+        uri = desktop.current_wallpaper_uri()
+        path = self.config["source"] if own else Gio.File.new_for_uri(uri).get_path()
+        self.panel.show_wallpaper(uri, GLib.filename_display_basename(path) if path else "")
 
     def _remember_current(self, new_source):
         """Add the wallpaper that is about to be replaced to the history."""
@@ -279,7 +220,7 @@ class Window(Gtk.ApplicationWindow):
 
     def go_back(self):
         """Return to the previous image. The current options apply, they are not part of the history."""
-        if not self.back_button.get_sensitive():
+        if not self.panel.back_button.get_sensitive():
             return
         self._error.hide()
         shown = self.config["source"] if self._shows_own_wallpaper() else None
@@ -309,13 +250,11 @@ class Window(Gtk.ApplicationWindow):
         self._renderer.cancel()
         self._requested = None
         self._going_back = False
-        self._spinner.stop()
+        self.panel.set_busy(False)
         self._update_current()
-        if self._shows_own_wallpaper():
-            self._show_current_name()
 
     def save_permanently(self):
-        if not self.save_button.get_sensitive():
+        if not self.panel.save_button.get_sensitive():
             return
         self._error.hide()
         output, stem = self.config["output"], Path(self.config["source"]).stem
@@ -345,17 +284,15 @@ class Window(Gtk.ApplicationWindow):
                 folder, home = str(result.parent), GLib.get_home_dir()
                 if folder.startswith(home + "/"):
                     folder = "~" + folder[len(home):]
-                self._status_label.set_text(
+                self.panel.set_note(
                     _("Saved in {}").format(GLib.filename_display_name(folder)))
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work).start()  # not a daemon: finish even if the window is closed
 
-    def _on_option_changed(self, *_args):
-        self._update_color_button()
-        for name, switch in self.switches.items():
-            self.config[name] = switch.get_active()
-        self.config["color"] = list(self._options().color)
+    def _on_options_changed(self, _panel):
+        for name, value in self.panel.values().items():
+            self.config[name] = value
         self.config.save()
         # Never replace a wallpaper that does not come from this app.
         if self._requested:
@@ -363,13 +300,9 @@ class Window(Gtk.ApplicationWindow):
         elif self._shows_own_wallpaper():
             self.choose(self.config["source"])
 
-    def _update_color_button(self):
-        for widget in (self.color, self._color_label):
-            widget.set_sensitive(not self.switches["blur"].get_active())
-
     def _on_wallpaper_ready(self, source, output):
         self._requested = None
-        self._spinner.stop()
+        self.panel.set_busy(False)
         if not self._going_back:
             self._remember_current(source)
         self._going_back = False
@@ -378,7 +311,6 @@ class Window(Gtk.ApplicationWindow):
         self.config["source"], self.config["output"] = source, str(output)
         self.config.save()
         self._update_current()
-        self._show_current_name()
 
     def _on_wallpaper_error(self, source, message):
         self._stop_request()
