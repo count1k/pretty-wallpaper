@@ -22,6 +22,8 @@
 
 ### Fixed
 
+- **Folders and images with Chinese and other characters:** some names caused an error, and the folder
+  stayed empty.
 - **Keep panel clear:** images with the size "3/4" are no longer reduced further if they fit next to the
   panel anyway.
 

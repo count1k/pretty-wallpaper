@@ -1,4 +1,5 @@
 """Run with: python3 -m unittest discover tests   (or pytest)"""
+import contextlib
 import gettext
 import importlib.util
 import io
@@ -283,6 +284,25 @@ class Files(unittest.TestCase):
             (self.folder / name).mkdir()
         (self.folder / "file").touch()
         self.assertEqual([name for _path, name in files.list_folders(str(self.folder))], ["a", "b"])
+
+    def test_names_in_all_scripts_can_be_sorted(self):
+        import locale
+        before = locale.setlocale(locale.LC_COLLATE)
+        self.addCleanup(locale.setlocale, locale.LC_COLLATE, before)
+        with contextlib.suppress(locale.Error):
+            locale.setlocale(locale.LC_COLLATE, "")
+        for code in (*range(0x20, 0xd800), *range(0xe000, 0x11000), *range(0x1f300, 0x1fb00), 0x20000):
+            self.assertIsInstance(files.sort_key(chr(code)), bytes)
+        names = ["中国 10", "中国 9", "b", "한국", "日本", "русский", "a", "ü"]
+        for name in names:
+            (self.folder / name).mkdir()
+            Image.new("RGB", (4, 4)).save(self.folder / f"{name}.png")
+        folders = [name for _path, name in files.list_folders(str(self.folder))]
+        images = [image.name[:-4] for image in files.list_images(str(self.folder))]
+        for found in (folders, images):
+            self.assertEqual(sorted(found), sorted(names))
+            self.assertLess(found.index("a"), found.index("b"))
+            self.assertLess(found.index("中国 9"), found.index("中国 10"))
 
     def test_config_size(self):
         file = self.folder / "settings.json"

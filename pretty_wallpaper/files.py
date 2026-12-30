@@ -1,4 +1,5 @@
 """List images and folders. These functions may block (network drives): call them in a thread."""
+import ctypes
 import os
 from typing import NamedTuple
 
@@ -24,8 +25,24 @@ def _supported_extensions():
 EXTENSIONS = _supported_extensions()
 
 
+_glib = ctypes.CDLL("libglib-2.0.so.0")
+_glib.g_utf8_collate_key_for_filename.argtypes = ctypes.c_char_p, ctypes.c_ssize_t
+_glib.g_utf8_collate_key_for_filename.restype = ctypes.c_void_p
+_glib.g_free.argtypes = ctypes.c_void_p,
+_glib.g_free.restype = None
+
+
 def sort_key(name):
-    return GLib.utf8_collate_key_for_filename(name, -1)
+    """Return bytes for sorting names like Nemo does: by language, and "9" before "10".
+
+    GLib.utf8_collate_key_for_filename() fails with many Chinese and other characters, because
+    their keys are not valid Unicode text.
+    """
+    key = _glib.g_utf8_collate_key_for_filename(name.encode("utf-8", "replace"), -1)
+    try:
+        return ctypes.string_at(key)
+    finally:
+        _glib.g_free(key)
 
 
 def _image_file(path, is_file, stat):
