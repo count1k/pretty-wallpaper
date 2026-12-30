@@ -193,6 +193,25 @@ class Loader(unittest.TestCase):
         self.assertEqual((loader.get("bad", "loading"), loader.get("good"), loader._total), ("loading", 1, 10))
 
 
+class Random(unittest.TestCase):
+    def test_no_early_repetition(self):
+        from pretty_wallpaper.shuffle import Shuffle
+        shuffle, current = Shuffle(), None
+        for _round in range(20):
+            picked = []
+            for _image in range(4):
+                before, current = current, shuffle.pick("abcd", current)
+                self.assertNotEqual(before, current)
+                picked.append(current)
+            self.assertGreaterEqual(len(set(picked)), 3)
+        shuffle = Shuffle()
+        self.assertEqual({shuffle.pick("abcd") for _image in range(4)}, set("abcd"))
+        # Other folders do not count, and the current image is never picked again.
+        self.assertEqual(shuffle.pick("xa", "a"), "x")
+        self.assertIsNone(shuffle.pick("a", "a"))
+        self.assertIsNone(shuffle.pick(""))
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -2,91 +2,105 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:09+0100\n"
+"POT-Creation-Date: 2026-12-30 13:16+0100\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pretty_wallpaper/app.py:41
+#: pretty_wallpaper/app.py:44
 msgid "The favorites could not be read."
 msgstr "De favorieten konden niet worden gelezen."
 
-#: pretty_wallpaper/app.py:115 pretty_wallpaper/help.py:55
+#: pretty_wallpaper/app.py:119 pretty_wallpaper/help.py:60
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr "Grootte van de miniaturen (Ctrl + muiswiel)"
 
-#: pretty_wallpaper/app.py:120
+#: pretty_wallpaper/app.py:124
 msgid "About"
 msgstr "Over"
 
-#: pretty_wallpaper/app.py:120 pretty_wallpaper/app.py:127
-#: pretty_wallpaper/help.py:57 pretty_wallpaper/help.py:65
+#: pretty_wallpaper/app.py:124 pretty_wallpaper/app.py:131
+#: pretty_wallpaper/help.py:62 pretty_wallpaper/help.py:70
 msgid "Help"
 msgstr "Hulp"
 
-#: pretty_wallpaper/app.py:151 pretty_wallpaper/help.py:26
+#: pretty_wallpaper/app.py:136 pretty_wallpaper/help.py:30
+#: pretty_wallpaper/help.py:58
+msgid "Random image"
+msgstr "Willekeurige afbeelding"
+
+#: pretty_wallpaper/app.py:138
+msgid "Set a random image from this folder as wallpaper (Ctrl + R)"
+msgstr ""
+"Een willekeurige afbeelding uit deze map als achtergrond instellen (Ctrl + R)"
+
+#: pretty_wallpaper/app.py:164 pretty_wallpaper/help.py:26
 #: pretty_wallpaper/sidebar.py:102
 msgid "Favorites"
 msgstr "Favorieten"
 
-#: pretty_wallpaper/app.py:154 pretty_wallpaper/sidebar.py:119
+#: pretty_wallpaper/app.py:167 pretty_wallpaper/sidebar.py:119
 msgid "Loading…"
 msgstr "Laden…"
 
-#: pretty_wallpaper/app.py:167
+#: pretty_wallpaper/app.py:180
 msgid "This folder cannot be opened."
 msgstr "Deze map kan niet worden geopend."
 
-#: pretty_wallpaper/app.py:170
+#: pretty_wallpaper/app.py:183
 msgid "None of your favorites can be found at the moment."
 msgstr "Geen van je favorieten is op dit moment te vinden."
 
-#: pretty_wallpaper/app.py:171
+#: pretty_wallpaper/app.py:184
 msgid "No favorite images yet. Click the heart on an image to add it."
 msgstr ""
 "Nog geen favoriete afbeeldingen. Klik op het hartje bij een afbeelding om "
 "deze toe te voegen."
 
-#: pretty_wallpaper/app.py:173
+#: pretty_wallpaper/app.py:186
 msgid "There are no images in this folder."
 msgstr "Er staan geen afbeeldingen in deze map."
 
-#: pretty_wallpaper/app.py:175
+#: pretty_wallpaper/app.py:188
 msgid "{} image"
 msgid_plural "{} images"
 msgstr[0] "{} afbeelding"
 msgstr[1] "{} afbeeldingen"
 
-#: pretty_wallpaper/app.py:178
+#: pretty_wallpaper/app.py:191
 msgid "{} not available"
 msgstr "{} niet beschikbaar"
 
-#: pretty_wallpaper/app.py:195 pretty_wallpaper/app.py:202
+#: pretty_wallpaper/app.py:218 pretty_wallpaper/app.py:225
 msgid "The favorites could not be saved."
 msgstr "De favorieten konden niet worden opgeslagen."
 
-#: pretty_wallpaper/app.py:319
+#: pretty_wallpaper/app.py:350
 msgid "The previous wallpaper no longer exists."
 msgstr "De vorige achtergrond bestaat niet meer."
 
-#: pretty_wallpaper/app.py:343 pretty_wallpaper/app.py:361
-#: pretty_wallpaper/app.py:406
+#: pretty_wallpaper/app.py:374 pretty_wallpaper/app.py:392
+#: pretty_wallpaper/app.py:437
 msgid "The wallpaper could not be saved."
 msgstr "De achtergrond kon niet worden opgeslagen."
 
-#: pretty_wallpaper/app.py:367
+#: pretty_wallpaper/app.py:398
 msgid "Saved in {}"
 msgstr "Opgeslagen in {}"
 
-#: pretty_wallpaper/app.py:443
+#: pretty_wallpaper/app.py:474
 msgid "Could not create the wallpaper from “{}”."
 msgstr "Kon van ‘{}’ geen achtergrond maken."
 
-#: pretty_wallpaper/app.py:517
+#: pretty_wallpaper/app.py:551
 msgid "Pretty Wallpaper needs the Cinnamon desktop."
 msgstr "Pretty Wallpaper heeft de Cinnamon-werkomgeving nodig."
+
+#: pretty_wallpaper/grid.py:239
+msgid "Show in folder"
+msgstr "In map tonen"
 
 #: pretty_wallpaper/help.py:23
 msgid "Set a wallpaper"
@@ -109,12 +123,28 @@ msgstr ""
 "Klik op het hartje bij een afbeelding of rechts van een map. Je favorieten "
 "staan bovenaan in de mappenboom."
 
-#: pretty_wallpaper/help.py:29 pretty_wallpaper/help.py:52
+#: pretty_wallpaper/help.py:29
+msgid ""
+"To find a favorite image in its folder, point at it and click the folder "
+"symbol."
+msgstr ""
+"Om een favoriete afbeelding in haar map te vinden, wijs je haar aan en klik "
+"je op het mapsymbool."
+
+#: pretty_wallpaper/help.py:31
+msgid ""
+"Sets a random image from the open folder or from your favorites. No image is "
+"repeated until all of them have been shown."
+msgstr ""
+"Stelt een willekeurige afbeelding in uit de geopende map of uit je "
+"favorieten. Geen afbeelding wordt herhaald voordat ze allemaal zijn getoond."
+
+#: pretty_wallpaper/help.py:33 pretty_wallpaper/help.py:56
 #: pretty_wallpaper/panel.py:104
 msgid "Back"
 msgstr "Terug"
 
-#: pretty_wallpaper/help.py:30
+#: pretty_wallpaper/help.py:34
 msgid ""
 "Switches between the current and the previous wallpaper, even if the "
 "previous one was not set with this app."
@@ -122,12 +152,12 @@ msgstr ""
 "Wisselt tussen de huidige en de vorige achtergrond, ook als de vorige niet "
 "met deze app is ingesteld."
 
-#: pretty_wallpaper/help.py:32 pretty_wallpaper/help.py:54
+#: pretty_wallpaper/help.py:36 pretty_wallpaper/help.py:59
 #: pretty_wallpaper/panel.py:108
 msgid "Save permanently"
 msgstr "Kopie opslaan"
 
-#: pretty_wallpaper/help.py:33
+#: pretty_wallpaper/help.py:37
 msgid ""
 "Stores a copy of the finished wallpaper in your pictures folder. Otherwise, "
 "only the current wallpaper is kept."
@@ -135,11 +165,11 @@ msgstr ""
 "Slaat een kopie van de voltooide achtergrond op in je afbeeldingenmap. "
 "Anders wordt alleen de huidige achtergrond bewaard."
 
-#: pretty_wallpaper/help.py:35 pretty_wallpaper/panel.py:173
+#: pretty_wallpaper/help.py:39 pretty_wallpaper/panel.py:173
 msgid "Only until _restart"
 msgstr "Alleen tot he_rstart"
 
-#: pretty_wallpaper/help.py:36
+#: pretty_wallpaper/help.py:40
 msgid ""
 "The wallpaper is kept only in memory. After the next login, the wallpaper "
 "shown below the switch is back. Click it to restore it immediately."
@@ -148,11 +178,11 @@ msgstr ""
 "aanmelding is de achtergrond onder de schakelaar terug. Klik erop om deze "
 "meteen te herstellen."
 
-#: pretty_wallpaper/help.py:38
+#: pretty_wallpaper/help.py:42
 msgid "Image options"
 msgstr "Afbeeldingsopties"
 
-#: pretty_wallpaper/help.py:39
+#: pretty_wallpaper/help.py:43
 msgid ""
 "The options apply immediately to the current wallpaper, if it was set with "
 "this app."
@@ -160,27 +190,27 @@ msgstr ""
 "De opties gelden meteen voor de huidige achtergrond, als die met deze app is "
 "ingesteld."
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:143
+#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:143
 msgid "Blurred copy of the image, instead of a plain color"
 msgstr "Vervaagde kopie van de afbeelding in plaats van een effen kleur"
 
-#: pretty_wallpaper/help.py:40 pretty_wallpaper/panel.py:143
+#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:143
 msgid "_Blurred"
 msgstr "_Vervaagd"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:122
+#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:122
 msgid "As large as possible, but small images are not enlarged"
 msgstr "Zo groot mogelijk, maar kleine afbeeldingen worden niet vergroot"
 
-#: pretty_wallpaper/help.py:41 pretty_wallpaper/panel.py:122
+#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:122
 msgid "Normal"
 msgstr "Normaal"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:123
+#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:123
 msgid "3/4"
 msgstr "3/4"
 
-#: pretty_wallpaper/help.py:42 pretty_wallpaper/panel.py:124
+#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:124
 msgid ""
 "At most three quarters of the screen, small images are enlarged up to twice "
 "the size"
@@ -188,28 +218,28 @@ msgstr ""
 "Hoogstens driekwart van het scherm, kleine afbeeldingen worden tot tweemaal "
 "zo groot gemaakt"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:125
+#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:125
 msgid "As large as possible, small images are enlarged up to twice the size"
 msgstr ""
 "Zo groot mogelijk, kleine afbeeldingen worden tot tweemaal zo groot gemaakt"
 
-#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:125
+#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:125
 msgid "Max"
 msgstr "Max"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:134
 msgid "Drop shadow around the image"
 msgstr "Slagschaduw rond de afbeelding"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:134
 msgid "_Shadow"
 msgstr "_Schaduw"
 
-#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:133
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:133
 msgid "Keep panel clear"
 msgstr "Paneel vrijhouden"
 
-#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:130
+#: pretty_wallpaper/help.py:50 pretty_wallpaper/panel.py:130
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
@@ -217,11 +247,11 @@ msgstr ""
 "Verkleint afbeeldingen die door het paneel zouden worden bedekt, tenzij het "
 "automatisch wordt verborgen"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:131
+#: pretty_wallpaper/help.py:51 pretty_wallpaper/panel.py:131
 msgid "Centered"
 msgstr "Gecentreerd"
 
-#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:132
+#: pretty_wallpaper/help.py:52 pretty_wallpaper/panel.py:132
 msgid ""
 "Keep the same space free on the opposite side, so that the image is centered "
 "on the screen"
@@ -229,37 +259,37 @@ msgstr ""
 "Houdt aan de andere kant evenveel ruimte vrij, zodat de afbeelding midden op "
 "het scherm staat"
 
-#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:148
+#: pretty_wallpaper/help.py:53 pretty_wallpaper/panel.py:148
 msgid "Black and _white"
 msgstr "_Zwart-wit"
 
-#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/help.py:53 pretty_wallpaper/panel.py:149
 msgid "With more contrast. Applies to the image and the background"
 msgstr "Met meer contrast. Geldt voor de afbeelding en de achtergrond"
 
-#: pretty_wallpaper/help.py:50
+#: pretty_wallpaper/help.py:54
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: pretty_wallpaper/help.py:51
+#: pretty_wallpaper/help.py:55
 msgid "Select an image. After a short pause, it becomes the wallpaper"
 msgstr "Selecteert een afbeelding. Na een korte pauze wordt dit de achtergrond"
 
-#: pretty_wallpaper/help.py:53
+#: pretty_wallpaper/help.py:57
 msgid "Add the selected image or folder to the favorites, or remove it"
 msgstr ""
 "Voegt de geselecteerde afbeelding of map toe aan de favorieten, of "
 "verwijdert deze"
 
-#: pretty_wallpaper/help.py:56
+#: pretty_wallpaper/help.py:61
 msgid "Reload the folder"
 msgstr "Laadt de map opnieuw"
 
-#: pretty_wallpaper/help.py:58
+#: pretty_wallpaper/help.py:63
 msgid "Good to know"
 msgstr "Goed om te weten"
 
-#: pretty_wallpaper/help.py:59
+#: pretty_wallpaper/help.py:64
 msgid ""
 "With several monitors, all of them show the same wallpaper. It is made for "
 "the primary monitor. Setting a wallpaper turns off the slideshow of Cinnamon."
@@ -268,7 +298,7 @@ msgstr ""
 "voor het hoofdscherm. Het instellen van een achtergrond schakelt de "
 "diavoorstelling van Cinnamon uit."
 
-#: pretty_wallpaper/help.py:108
+#: pretty_wallpaper/help.py:113
 msgid "Browse your images and set them as pretty wallpapers"
 msgstr "Blader door je afbeeldingen en maak er mooie achtergronden van"
 

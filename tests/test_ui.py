@@ -309,6 +309,70 @@ def child_favorite_folders():
     print(json.dumps(results))
 
 
+def child_favorite_image():
+    """Show a favorite image in its folder with a click on its symbol. Then random images."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import Gdk, GLib
+
+    from pretty_wallpaper import app, desktop, sidebar
+    base = sys.argv[2]
+    sidebar._roots = lambda: [(base, "base", "folder")]
+    application = app.App()
+    results = {}
+
+    def click(grid, x, y):
+        event = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        event.button.button, event.button.x, event.button.y = 1, x, y
+        return grid._on_button_press(grid, event.button)
+
+    def steps(window):
+        grid, tree = window.grid, window.sidebar
+        results["favorites"] = [len(grid.images), tree.get_selection().get_selected()[1] is not None]
+        x, y = grid.heart_positions[0]
+        path = grid.images[0].path
+        results["symbols"] = [grid._symbol_at(x + 15, y + dy)[1] for dy in (15, 50, 90)]
+        wallpaper = desktop.current_wallpaper_uri()
+        results["handled"] = click(grid, x + 15, y + 50)
+        yield
+        store, selected = tree.get_selection().get_selected()
+        first, last = grid.get_visible_range()
+        results["folder"] = [window._folder == os.path.dirname(path) == store[selected][0],
+                             grid.selected_image() == path, len(grid.images), first[0] > 0,
+                             first <= grid.get_selected_items()[0] <= last, grid.has_focus()]
+        results["unchanged"] = desktop.current_wallpaper_uri() == wallpaper and not window._requested
+        results["no symbol"] = grid._symbol_at(*(value + add for value, add in zip(
+            grid.heart_positions[first[0]], (15, 50))))[1]
+        window.random_button.clicked()
+        results["selected"] = grid.selected_image() == window._requested
+        yield
+        one = window.config["source"]
+        event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        event.window, event.key.keyval, event.key.send_event = window.get_window(), Gdk.KEY_r, True
+        event.key.state = Gdk.ModifierType.CONTROL_MASK
+        window.emit("key-press-event", event)
+        yield
+        two = window.config["source"]
+        results["random"] = [one != two, grid.selected_image() == two, grid._timer,
+                             os.path.dirname(two) == window._folder]
+        window.close()
+
+    running, ticks = [], [0]
+
+    def step():
+        window = application.get_active_window()
+        ticks[0] += 1
+        if not window or not window.grid.images or window._requested or ticks[0] % 4:
+            return GLib.SOURCE_CONTINUE
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(150, step)
+    application.run([])
+    print(json.dumps(results))
+
+
 def child_help():
     """Open the help window with F1, twice, and close it with Escape. Then open the About dialog."""
     signal.alarm(20)
@@ -490,6 +554,23 @@ class Ui(unittest.TestCase):
             stored = (profile / "config/pretty-wallpaper/favorite-folders.json").read_text()
             self.assertEqual(json.loads(stored), [f"{profile}/tree/b/Trip"])
 
+    def test_favorite_image_in_its_folder_and_random(self):
+        def image(profile):
+            return (profile / "images/x.png").read_bytes()
+        more = {f"tree/a/b/{number:02}.png": image for number in range(60)}
+        more["config/pretty-wallpaper/favorites.json"] = \
+            lambda profile: json.dumps([f"{profile}/tree/a/b/50.png"]).encode()
+        more["config/pretty-wallpaper/settings.json"] = lambda _profile: b'{"folder": "favorites:"}'
+        with self.run_child("child_favorite_image", "{profile}/tree", more_files=more) as (_profile, results):
+            self.assertEqual(results["favorites"], [1, True])
+            self.assertEqual(results["symbols"], ["heart-clicked", "folder-clicked", None])
+            self.assertTrue(results["handled"])
+            self.assertEqual(results["folder"], [True, True, 60, True, True, True])
+            self.assertTrue(results["unchanged"])
+            self.assertIsNone(results["no symbol"])
+            self.assertTrue(results["selected"])
+            self.assertEqual(results["random"], [True, True, 0, True])
+
     def test_robust(self):
         with self.run_child("child_robust", "{profile}") as (profile, results):
             self.assertEqual(results["back"], ["red.png", True])
@@ -547,6 +628,8 @@ if __name__ == "__main__":
         child_back()
     elif sys.argv[1:2] == ["child_favorite_folders"]:
         child_favorite_folders()
+    elif sys.argv[1:2] == ["child_favorite_image"]:
+        child_favorite_image()
     elif sys.argv[1:2] == ["child_robust"]:
         child_robust()
     elif sys.argv[1:2] == ["child_help"]:

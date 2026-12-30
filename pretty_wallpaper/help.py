@@ -25,7 +25,11 @@ def _content():
         "cropped. Your original images are never changed."), ()
     yield _("Favorites"), _(
         "Click the heart on an image or to the right of a folder. Your favorites are at the top of "
-        "the folder tree."), ()
+        "the folder tree.") + "\n" + _(
+        "To find a favorite image in its folder, point at it and click the folder symbol."), ()
+    yield _("Random image"), _(
+        "Sets a random image from the open folder or from your favorites. No image is repeated until "
+        "all of them have been shown."), ()
     yield _("Back"), _(
         "Switches between the current and the previous wallpaper, even if the previous one was not "
         "set with this app."), ()
@@ -51,6 +55,7 @@ def _content():
         ("← ↑ ↓ →", _("Select an image. After a short pause, it becomes the wallpaper")),
         (_keys((Gdk.KEY_Left, ALT)), _("Back")),
         (_keys((Gdk.KEY_d, CTRL)), _("Add the selected image or folder to the favorites, or remove it")),
+        (_keys((Gdk.KEY_r, CTRL)), _("Random image")),
         (_keys((Gdk.KEY_s, CTRL)), _("Save permanently")),
         (_keys((Gdk.KEY_plus, CTRL), (Gdk.KEY_minus, CTRL)), _("Thumbnail size (Ctrl + mouse wheel)")),
         (_keys((Gdk.KEY_F5, 0)), _("Reload the folder")),

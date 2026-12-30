@@ -4,12 +4,13 @@ import math
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango, PangoCairo
 
 from . import files
-from .heart import RED, heart_path
+from .heart import RED, folder_path, heart_path
+from .i18n import _
 from .lazy import LazyLoader
 from .thumbnails import FAILED, ThumbnailLoader
 
 MIN_SIZE, MAX_SIZE, SIZE_STEP = 96, 512, 32
-HEART_SIZE = 32     # clickable area
+HEART_SIZE = 32     # clickable area, also of the folder symbol
 KEY_DELAY = 400     # ms without a key press until the selected image is chosen
 
 
@@ -51,13 +52,15 @@ class _ThumbnailCell(Gtk.CellRenderer):
         self._grid.heart_positions[self.index] = heart = (x, y)
         favorite = image.path in self._grid.favorites
         if favorite or self.index == self._grid.hovered:
-            self._draw_heart(cr, *heart, favorite)
+            self._draw_symbol(cr, heart_path, *heart, favorite)
+        if self._grid.show_folder_symbol and self.index == self._grid.hovered:
+            self._draw_symbol(cr, folder_path, x, y + HEART_SIZE, False)
 
     @staticmethod
-    def _draw_heart(cr, left, top, filled):
-        """Filled for favorites; an outline invites to click."""
+    def _draw_symbol(cr, create_path, left, top, filled):
+        """A filled heart marks favorites; an outline invites to click."""
         cr.save()
-        heart_path(cr, left + HEART_SIZE / 2 + 2, top + HEART_SIZE / 2 + 3)
+        create_path(cr, left + HEART_SIZE / 2 + 2, top + HEART_SIZE / 2 + 3)
         cr.set_source_rgba(*(*RED, 1) if filled else (0, 0, 0, 0.35))
         cr.fill_preserve()
         # White with a dark edge is visible on every image.
@@ -115,6 +118,7 @@ class ImageGrid(Gtk.IconView):
     __gsignals__ = {
         "image-chosen": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
         "heart-clicked": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
+        "folder-clicked": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
         "zoom": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
@@ -125,6 +129,7 @@ class ImageGrid(Gtk.IconView):
         self.images = []
         self.current = None
         self.favorites = favorites
+        self.show_folder_symbol = False # below the heart of the hovered image
         self.hovered = None             # index of the image below the pointer
         self.heart_positions = {}       # index: (left, top), set while drawing
         self.loader = ThumbnailLoader(self.queue_draw)
@@ -150,6 +155,8 @@ class ImageGrid(Gtk.IconView):
         self.connect("motion-notify-event", self._on_motion)
         self.connect("enter-notify-event", self._on_motion)
         self.connect("leave-notify-event", lambda _view, _event: self._hover(None))
+        self.set_has_tooltip(True)
+        self.connect("query-tooltip", self._on_query_tooltip)
         self.connect("item-activated", self._on_activated)
         self.connect("selection-changed", self._on_selection_changed)
         self.connect("scroll-event", self._on_scroll)
@@ -194,9 +201,43 @@ class ImageGrid(Gtk.IconView):
         selected = self.get_selected_items()
         return self.images[self._store[selected[0]][0]].path if selected else None
 
-    def _index_at(self, event):
-        tree_path = self.get_path_at_pos(int(event.x), int(event.y))
+    def select(self, path):
+        """Select an image and scroll to it, without choosing it as wallpaper."""
+        index = next((index for index, image in enumerate(self.images) if image.path == path), None)
+        if index is None:
+            return
+        tree_path = Gtk.TreePath.new_from_indices([index])
+        self.set_cursor(tree_path, None, False)
+        self.select_path(tree_path)
+        self.stop_timer()
+        GLib.idle_add(self._scroll_to_selected, path)  # once the layout of a new folder is known
+
+    def _scroll_to_selected(self, path):
+        if self.selected_image() == path:
+            self.scroll_to_path(self.get_selected_items()[0], False, 0, 0)
+        return GLib.SOURCE_REMOVE
+
+    def _index_at(self, x, y):
+        tree_path = self.get_path_at_pos(int(x), int(y))
         return self._store[tree_path][0] if tree_path else None
+
+    def _symbol_at(self, x, y):
+        """Return (index, signal) of the symbol at a position, or (None, None)."""
+        index = self._index_at(x, y)
+        if index in self.heart_positions:
+            left, top = self.heart_positions[index]
+            if 0 <= x - left <= HEART_SIZE + 4:
+                if 0 <= y - top <= HEART_SIZE + 4:
+                    return index, "heart-clicked"
+                if self.show_folder_symbol and 0 <= y - top <= 2 * HEART_SIZE + 4:
+                    return index, "folder-clicked"
+        return None, None
+
+    def _on_query_tooltip(self, _view, x, y, _keyboard, tooltip):
+        if self._symbol_at(*self.convert_widget_to_bin_window_coords(x, y))[1] != "folder-clicked":
+            return False
+        tooltip.set_text(_("Show in folder"))
+        return True
 
     def _hover(self, index):
         if index != self.hovered:
@@ -205,20 +246,16 @@ class ImageGrid(Gtk.IconView):
         return Gdk.EVENT_PROPAGATE
 
     def _on_motion(self, _view, event):
-        return self._hover(self._index_at(event))
+        return self._hover(self._index_at(event.x, event.y))
 
     def _on_button_press(self, _view, event):
-        """A click on the heart must not choose the image as wallpaper."""
-        index = self._index_at(event)
-        position = self.heart_positions.get(index)
-        if event.button != Gdk.BUTTON_PRIMARY or not position:
-            return Gdk.EVENT_PROPAGATE
-        if not all(0 <= value - start <= HEART_SIZE + 4
-                   for value, start in zip((event.x, event.y), position)):
+        """A click on a symbol must not choose the image as wallpaper."""
+        index, signal = self._symbol_at(event.x, event.y)
+        if event.button != Gdk.BUTTON_PRIMARY or not signal:
             return Gdk.EVENT_PROPAGATE
         # A double click also sends two single clicks, which have been handled already.
         if event.type == Gdk.EventType.BUTTON_PRESS:
-            self.emit("heart-clicked", self.images[index].path)
+            self.emit(signal, self.images[index].path)
         return Gdk.EVENT_STOP
 
     def _choose(self, tree_path):

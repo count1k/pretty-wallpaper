@@ -233,6 +233,12 @@ class Sidebar(Gtk.TreeView):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def show_folder(self, folder):
+        """Like reveal(), but replace the current selection."""
+        with self.get_selection().handler_block(self._selection_handler):
+            self.get_selection().unselect_all()
+        self.reveal(folder)
+
     def reveal(self, folder):
         """Expand the tree down to `folder` and select it, without emitting `folder-selected`."""
         def contains(path):

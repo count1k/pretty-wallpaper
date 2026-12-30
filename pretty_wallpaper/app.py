@@ -1,4 +1,5 @@
 """Main window."""
+import os
 import signal
 import sys
 import threading
@@ -15,6 +16,7 @@ from .imaging import Options
 from .panel import Panel
 from .renderer import WallpaperRenderer
 from .saving import save_copy
+from .shuffle import Shuffle
 from .sidebar import Sidebar
 
 
@@ -26,6 +28,7 @@ class Window(Gtk.ApplicationWindow):
         self.favorites = favorites.Favorites()
         self.favorite_folders = favorites.Favorites(favorites.FOLDERS_FILE)
         self._folder = None
+        self._shuffle = Shuffle()
         self._requested = None      # image that is being turned into a wallpaper
         self._renderer = WallpaperRenderer((WALLPAPER_DIR, temporary.TEMPORARY_DIR),
                                            self._on_wallpaper_ready, self._on_wallpaper_error)
@@ -56,6 +59,7 @@ class Window(Gtk.ApplicationWindow):
         self.sidebar.connect("heart-clicked", lambda _view, path: self._toggle_favorite_folder(path))
         self.grid = ImageGrid(self.favorites)
         self.grid.connect("heart-clicked", lambda _view, path: self._toggle_favorite(path))
+        self.grid.connect("folder-clicked", lambda _view, path: self.show_in_folder(path))
         self.grid.connect("image-chosen", lambda _view, path: self.choose(path))
         self.grid.connect("zoom", lambda _view, steps: self._zoom(steps))
 
@@ -128,6 +132,12 @@ class Window(Gtk.ApplicationWindow):
         bar.pack_end(button, False, False, 0)
         bar.pack_end(self.size, False, False, 0)
         bar.pack_end(Gtk.Image(icon_name="image-x-generic-symbolic"), False, False, 0)
+        self.random_button = Gtk.Button(
+            label=_("Random image"), always_show_image=True, margin_end=16,
+            image=Gtk.Image.new_from_icon_name("media-playlist-shuffle-symbolic", Gtk.IconSize.BUTTON),
+            tooltip_text=_("Set a random image from this folder as wallpaper (Ctrl + R)"))
+        self.random_button.connect("clicked", lambda _button: self.choose_random())
+        bar.pack_end(self.random_button, False, False, 0)
         return bar
 
     def show_help(self):
@@ -144,9 +154,12 @@ class Window(Gtk.ApplicationWindow):
 
     # --- Folder --------------------------------------------------------------
 
-    def open_folder(self, folder):
+    def open_folder(self, folder, select=None):
+        """Show the images of a folder. `select`: path of the image that will be selected."""
         self._folder = folder
         is_favorites = folder == favorites.FOLDER
+        self.grid.show_folder_symbol = is_favorites
+        self.random_button.set_sensitive(False)
         paths = list(self.favorites) if is_favorites else []
         name = _("Favorites") if is_favorites else GLib.filename_display_name(folder)
         self._folder_label.set_text(name)
@@ -179,12 +192,22 @@ class Window(Gtk.ApplicationWindow):
                 self._folder_label.set_text(f"{name}  ·  {count}")
                 self.grid.set_images(result)
                 self._stack.set_visible_child_name("grid")
+                self.random_button.set_sensitive(True)
+                if select:
+                    self.grid.select(select)
+                    self.grid.grab_focus()
             if not self.sidebar.get_can_focus():
                 self.grid.grab_focus()
                 self.sidebar.set_can_focus(True)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, daemon=True).start()
+
+    def show_in_folder(self, path):
+        """Open the folder of an image, here and in the tree."""
+        folder = os.path.dirname(path)
+        self.open_folder(folder, select=path)
+        self.sidebar.show_folder(folder)
 
     def _toggle_favorite(self, path):
         # In the favorites folder, the image stays visible until the folder is opened again:
@@ -219,6 +242,14 @@ class Window(Gtk.ApplicationWindow):
         values["color"] = tuple(values["color"])
         folder = temporary.TEMPORARY_DIR if values.pop("temporary") else WALLPAPER_DIR
         self._renderer.request(folder, path, Options(**values), margins)
+
+    def choose_random(self):
+        """Choose one of the images that are shown at the moment."""
+        current = self._requested or (self.config["source"] if self._shows_own_wallpaper() else None)
+        path = self._shuffle.pick((image.path for image in self.grid.images), current)
+        if path:
+            self.grid.select(path)
+            self.choose(path)
 
     def _shows_own_wallpaper(self):
         """False if the wallpaper has been changed by another program since."""
@@ -474,6 +505,9 @@ class Window(Gtk.ApplicationWindow):
         if event.state & Gdk.ModifierType.CONTROL_MASK:
             if event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
                 self.save_permanently()
+                return Gdk.EVENT_STOP
+            if event.keyval in (Gdk.KEY_r, Gdk.KEY_R):
+                self.choose_random()
                 return Gdk.EVENT_STOP
             if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
                 if self.sidebar.has_focus():
