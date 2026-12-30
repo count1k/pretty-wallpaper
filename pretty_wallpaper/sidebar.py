@@ -208,12 +208,17 @@ class Sidebar(Gtk.TreeView):
         def work(path=row[PATH]):
             try:
                 folders = files.list_folders(path)
-            except OSError:
+            except PermissionError:
                 folders = []
+            except OSError:
+                folders = None  # e.g. a network drive that is not available
             GLib.idle_add(done, folders)
 
         def done(folders):
-            if reference.valid():
+            if folders is None:
+                if reference.valid():  # so that it can be expanded again, which is the next attempt
+                    self.collapse_row(reference.get_path())
+            elif reference.valid():
                 parent = self._store.get_iter(reference.get_path())
                 if not self._store[parent][LOADED]:
                     self._store[parent][LOADED] = True

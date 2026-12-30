@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -100,6 +101,87 @@ def child_back():
 
     GLib.timeout_add(50, step)
     application.run([])
+    print(json.dumps(results))
+
+
+def child_robust():
+    """Situations in which something goes wrong or happens at the same time."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import GLib
+
+    from pretty_wallpaper import app, desktop, files, temporary
+    base = Path(sys.argv[2])
+    foreign = [{"uri": f"file:///{name}.png", "options": "zoom", "slideshow": False} for name in "ab"]
+    desktop.restore(foreign[0])
+    application = app.App()
+    results = {}
+
+    def steps(window):
+        config, switch = window.config, window.panel.switches["temporary"]
+        red, blue = (image.path for image in window.grid.images)
+
+        def state():
+            output = Path(config["output"])
+            return [config["temporary"], switch.get_active(), output.parent == temporary.TEMPORARY_DIR,
+                    output.exists() and desktop.current_wallpaper_uri() == output.as_uri(),
+                    temporary.AUTOSTART.exists()]
+        window.choose(red)
+        yield
+        # Another program changes the wallpaper: "Back" returns to the one of this app.
+        desktop.restore(foreign[1])
+        yield
+        window.go_back()
+        yield
+        results["back"] = [os.path.basename(config["source"]), config["previous"] == foreign[1]]
+        # The original image is not available: switching works nevertheless, in both directions.
+        os.rename(red, base / "hidden")
+        switch.set_active(True)
+        results["on"] = state()
+        yield
+        switch.set_active(False)
+        results["off"] = state()
+        yield
+        results["later"] = state()
+        # No space left: nothing changes.
+        copy, window._renderer.copy = window._renderer.copy, mock.Mock(side_effect=OSError("full"))
+        switch.set_active(True)
+        results["full"] = [*state(), window._error.get_visible()]
+        window._renderer.copy = copy
+        # A key press selects an image, "Back" follows immediately.
+        window.grid._timer = GLib.timeout_add(100, window.grid._on_timeout)
+        window.go_back()
+        results["timer"] = window.grid._timer
+        yield
+        # A folder that is not available at first can be expanded later.
+        tree = window.sidebar
+        window._toggle_favorite_folder(str(base))
+        row, = tree.get_model()[0].iterchildren()
+        with mock.patch.object(files, "list_folders", side_effect=OSError("offline")):
+            tree.expand_row(row.path, False)
+            yield
+            results["offline"] = [tree.row_expanded(row.path), row[3]]
+        tree.expand_row(row.path, False)
+        yield
+        results["online"] = [tree.row_expanded(row.path), row[3]]
+        # Close the window immediately after a click.
+        window.choose(blue)
+        window.close()
+
+    running, ticks = [], [0]
+
+    def step():
+        window = application.get_active_window()
+        ticks[0] += 1
+        if not window or not window.grid.images or window._requested or ticks[0] % 4:
+            return GLib.SOURCE_CONTINUE
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(50, step)
+    application.run([])
+    results["closed"] = desktop.current_wallpaper_uri()
     print(json.dumps(results))
 
 
@@ -302,7 +384,7 @@ class Ui(unittest.TestCase):
     def run_child(self, *arguments, more_files=None):
         """Yield the profile folder and the result of the child."""
         from PIL import Image
-        with tempfile.TemporaryDirectory() as name:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as name:
             profile = Path(name)
             for folder in ("config/pretty-wallpaper", "data", "cache", "run", "images"):
                 (profile / folder).mkdir(parents=True, mode=0o700)
@@ -407,6 +489,21 @@ class Ui(unittest.TestCase):
             stored = (profile / "config/pretty-wallpaper/favorite-folders.json").read_text()
             self.assertEqual(json.loads(stored), [f"{profile}/tree/b/Trip"])
 
+    def test_robust(self):
+        with self.run_child("child_robust", "{profile}") as (profile, results):
+            self.assertEqual(results["back"], ["red.png", True])
+            self.assertEqual(results["on"], [True, True, True, True, True])
+            self.assertEqual(results["off"], [False, False, False, True, False])
+            self.assertEqual(results["later"], results["off"])
+            self.assertEqual(results["full"], [*results["off"], True])
+            self.assertEqual(results["timer"], 0)
+            self.assertEqual((results["offline"], results["online"]), ([False, False], [True, True]))
+            # The wallpaper that was requested last has been finished.
+            file, = (profile / "data/pretty-wallpaper").glob("*.png")
+            self.assertEqual(results["closed"], file.as_uri())
+            settings = json.loads((profile / "config/pretty-wallpaper/settings.json").read_text())
+            self.assertEqual((os.path.basename(settings["source"]), settings["output"]), ("x.png", str(file)))
+
     def test_help_and_about(self):
         from pretty_wallpaper import VERSION, WEBSITE
         with self.run_child("child_help") as (_profile, results):
@@ -447,6 +544,8 @@ if __name__ == "__main__":
         child_back()
     elif sys.argv[1:2] == ["child_favorite_folders"]:
         child_favorite_folders()
+    elif sys.argv[1:2] == ["child_robust"]:
+        child_robust()
     elif sys.argv[1:2] == ["child_help"]:
         child_help()
     elif sys.argv[1:2] == ["child_languages"]:

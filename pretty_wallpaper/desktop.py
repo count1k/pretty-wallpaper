@@ -45,6 +45,8 @@ def panel_margins(centered=False):
     if not monitor:
         return 0, 0, 0, 0
     screen, free = monitor.get_geometry(), monitor.get_workarea()
+    if not screen.width or not screen.height:
+        return 0, 0, 0, 0
     margins = ((free.x - screen.x) / screen.width,
                (free.y - screen.y) / screen.height,
                (screen.x + screen.width - free.x - free.width) / screen.width,

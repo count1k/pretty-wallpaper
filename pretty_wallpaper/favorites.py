@@ -18,6 +18,7 @@ class Favorites:
     def __init__(self, file=FAVORITES_FILE):
         self._file = file
         self._paths = {}  # a dict keeps the order
+        self.error = None   # OSError if the file cannot be read: then it must not be replaced
         try:
             stored = json.loads(file.read_text("utf-8"))
             if not isinstance(stored, list):
@@ -25,8 +26,14 @@ class Favorites:
         except FileNotFoundError:
             return
         except ValueError:
-            # Keep an unreadable file, the next change would overwrite it.
-            os.replace(file, file.with_suffix(".broken"))
+            # Keep a broken file, the next change would overwrite it.
+            try:
+                os.replace(file, file.with_suffix(".broken"))
+            except OSError as error:
+                self.error = error
+            return
+        except OSError as error:
+            self.error = error
             return
         self._paths = dict.fromkeys(path for path in stored if isinstance(path, str))
 
@@ -41,6 +48,8 @@ class Favorites:
 
     def toggle(self, path):
         """Add or remove a path. Raises OSError, without a change, if it cannot be stored."""
+        if self.error:
+            raise self.error
         paths = dict(self._paths)
         if path in paths:
             del paths[path]

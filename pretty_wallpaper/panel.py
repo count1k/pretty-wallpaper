@@ -29,8 +29,14 @@ class Preview(Gtk.Image):
 
         def work():
             try:
+                size = max(width, height)  # photos may have to be rotated
                 pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                    Gio.File.new_for_uri(uri).get_path(), width, height, True)
+                    Gio.File.new_for_uri(uri).get_path(), size, size, True).apply_embedded_orientation()
+                fit = min(width / pixbuf.get_width(), height / pixbuf.get_height())
+                if fit < 1:
+                    pixbuf = pixbuf.scale_simple(max(1, round(pixbuf.get_width() * fit)),
+                                                 max(1, round(pixbuf.get_height() * fit)),
+                                                 GdkPixbuf.InterpType.BILINEAR)
             except (GLib.Error, TypeError):  # missing, broken or not a local file
                 pixbuf = None
             GLib.idle_add(done, pixbuf)
@@ -53,6 +59,7 @@ class Panel(Gtk.ScrolledWindow):
     def __init__(self, config):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.switches = {}
+        self._switch_handlers = {}
         self.choices = {}   # option: {value: button}
         self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         self._box.set_size_request(WIDTH, -1)
@@ -175,7 +182,7 @@ class Panel(Gtk.ScrolledWindow):
 
     def _add_switch(self, config, name, text, tooltip=None):
         self.switches[name] = switch = Gtk.Switch(active=config[name], valign=Gtk.Align.CENTER)
-        switch.connect("notify::active", self._on_changed)
+        self._switch_handlers[name] = switch.connect("notify::active", self._on_changed)
         self._add_row(text, switch, tooltip)
 
     def _add_row(self, text, widget, tooltip=None):
@@ -196,6 +203,11 @@ class Panel(Gtk.ScrolledWindow):
             values[name] = next(value for value, button in buttons.items() if button.get_active())
         values["color"] = [round(value * 255) for value in (rgba.red, rgba.green, rgba.blue)]
         return values
+
+    def reset_switch(self, name, active):
+        """Change a switch without reporting it."""
+        with self.switches[name].handler_block(self._switch_handlers[name]):
+            self.switches[name].set_active(active)
 
     def _on_changed(self, *_args):
         self._update_color_button()

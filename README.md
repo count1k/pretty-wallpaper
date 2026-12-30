@@ -54,7 +54,7 @@ All options apply immediately to the current wallpaper, if it was set with this 
 Requires the Cinnamon desktop on X11. Developed and tested on Linux Mint 22.3.
 
 ```
-git clone git@github.com:count1k/pretty-wallpaper.git
+git clone https://github.com/count1k/pretty-wallpaper.git
 cd pretty-wallpaper
 ./install.sh
 ```

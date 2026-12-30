@@ -30,11 +30,15 @@ class Window(Gtk.ApplicationWindow):
         self._renderer = WallpaperRenderer((WALLPAPER_DIR, temporary.TEMPORARY_DIR),
                                            self._on_wallpaper_ready, self._on_wallpaper_error)
         self._help = None
+        self.closing = False        # hidden, and waiting for the requested wallpaper
         self._saved = None          # generated file that has been saved permanently
         self._build()
 
-        self._watch = desktop.watch_wallpaper(self._update_current)
-        self._update_current()
+        self._watch = desktop.watch_wallpaper(self._on_wallpaper_changed)
+        self._on_wallpaper_changed()
+        error = self.favorites.error or self.favorite_folders.error
+        if error:
+            self._show_error(_("The favorites could not be read."), str(error))
         folder = self.config["folder"]
         if not folder:
             folder = (GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
@@ -221,6 +225,14 @@ class Window(Gtk.ApplicationWindow):
         output = self.config["output"]
         return bool(output) and desktop.current_wallpaper_uri() == Path(output).as_uri()
 
+    def _on_wallpaper_changed(self):
+        """Called for every change, by this app or by another program."""
+        if (self.config["output"] and not self._shows_own_wallpaper()
+                and not self._is_generated(desktop.current_wallpaper_uri())):
+            # Another program has replaced the wallpaper of this app: "Back" returns to it.
+            self.config["previous"] = {"source": self.config["source"]}
+        self._update_current()
+
     def _update_current(self):
         """Update everything that shows the current wallpaper or depends on where it comes from."""
         own = self._shows_own_wallpaper()
@@ -277,6 +289,7 @@ class Window(Gtk.ApplicationWindow):
         """Exchange the current and the previous wallpaper. The current options apply."""
         if not self.panel.back_button.get_sensitive():
             return
+        self.grid.stop_timer()
         self._error.hide()
         shown = self.config["source"] if self._shows_own_wallpaper() else None
         if self._requested and self._requested != shown:
@@ -292,6 +305,7 @@ class Window(Gtk.ApplicationWindow):
 
     def restore_original(self):
         """In temporary mode: do now what would happen at the next login."""
+        self.grid.stop_timer()
         self._error.hide()
         self._restore(self._wallpaper_after_restart())
 
@@ -356,19 +370,50 @@ class Window(Gtk.ApplicationWindow):
         threading.Thread(target=work).start()  # not a daemon: finish even if the window is closed
 
     def _on_options_changed(self, _panel):
-        own_source = self.config["source"] if self._shows_own_wallpaper() else None
         values = self.panel.values()
-        self.config.set_temporary(values.pop("temporary"))
+        is_temporary = values.pop("temporary")
+        if is_temporary != self.config["temporary"]:
+            self._set_temporary(is_temporary)
+        own_source = self.config["source"] if self._shows_own_wallpaper() else None
+        changed = any(self.config[name] != value for name, value in values.items())
         for name, value in values.items():
             self.config[name] = value
         self.config.save()
         # Never replace a wallpaper that does not come from this app.
         if self._requested:
             self.choose(self._requested)
-        elif own_source:
+        elif own_source and changed:
             self.choose(own_source)
         else:
             self._update_current()
+
+    def _set_temporary(self, is_temporary):
+        """Switch the mode and move the current wallpaper, at once: the setting always fits to it."""
+        if not self._shows_own_wallpaper():
+            self.config.set_temporary(is_temporary)
+            return
+        source, old = self.config["source"], self.config["output"]
+        output = None
+        try:
+            output = self._renderer.copy(
+                old, temporary.TEMPORARY_DIR if is_temporary else WALLPAPER_DIR)
+            if is_temporary:
+                temporary.schedule(self._wallpaper_after_restart())
+        except OSError as error:
+            if output:
+                output.unlink(missing_ok=True)
+            self.panel.reset_switch("temporary", not is_temporary)
+            self._show_error(_("The wallpaper could not be saved."), str(error))
+            return
+        desktop.set_wallpaper(output)
+        if not is_temporary:
+            temporary.cancel()
+        self.config.set_temporary(is_temporary)
+        self.config["source"], self.config["output"] = source, str(output)
+        self.config.save()
+        if self._saved == old:
+            self._saved = str(output)
+        self._renderer.keep_only(output)
 
     def _on_wallpaper_ready(self, source, output):
         self._requested = None
@@ -389,6 +434,8 @@ class Window(Gtk.ApplicationWindow):
         self.config["source"], self.config["output"] = source, str(output)
         self.config.save()
         self._update_current()
+        if self.closing:
+            self.destroy()
 
     def _on_wallpaper_error(self, source, message):
         self._stop_request()
@@ -396,8 +443,12 @@ class Window(Gtk.ApplicationWindow):
         self._show_error(_("Could not create the wallpaper from “{}”.").format(name), message)
 
     def _show_error(self, title, message):
-        self._error_label.set_text(f"{title}\n{message}")
+        # File names may contain invalid characters.
+        self._error_label.set_text(f"{title}\n{message}".encode("utf-8", "replace").decode("utf-8"))
         self._error.show()
+        if self.closing:
+            self.closing = False
+            self.present()
 
     # --- Other events --------------------------------------------------------
 
@@ -444,6 +495,12 @@ class Window(Gtk.ApplicationWindow):
         if not self.is_maximized():
             self.config["window"] = list(self.get_size())
         self.config.save()
+        if self._requested:  # finish the wallpaper first
+            if self._help:
+                self._help.destroy()
+            self.closing = True
+            self.hide()
+            return Gdk.EVENT_STOP
         return Gdk.EVENT_PROPAGATE
 
 
@@ -462,6 +519,7 @@ class App(Gtk.Application):
                 dialog.destroy()
                 return
             window = Window(self)
+        window.closing = False
         window.present()
 
 

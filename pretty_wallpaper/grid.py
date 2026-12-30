@@ -153,7 +153,7 @@ class ImageGrid(Gtk.IconView):
         self._scrolled = 0.0
 
     def set_images(self, images):
-        self._stop_timer()
+        self.stop_timer()
         self.loader.cancel()
         self.dimensions.cancel()
         self.images = images
@@ -219,7 +219,7 @@ class ImageGrid(Gtk.IconView):
         return Gdk.EVENT_STOP
 
     def _choose(self, tree_path):
-        self._stop_timer()
+        self.stop_timer()
         self.emit("image-chosen", self.images[self._store[tree_path][0]].path)
 
     def _on_activated(self, _view, tree_path):
@@ -227,7 +227,7 @@ class ImageGrid(Gtk.IconView):
 
     def _on_selection_changed(self, _view):
         # Clicks are handled by item-activated. With the arrow keys, wait for a short pause.
-        self._stop_timer()
+        self.stop_timer()
         event = Gtk.get_current_event()
         if event and event.type == Gdk.EventType.KEY_PRESS and self.get_selected_items():
             self._timer = GLib.timeout_add(KEY_DELAY, self._on_timeout)
@@ -239,7 +239,8 @@ class ImageGrid(Gtk.IconView):
             self._choose(selected[0])
         return GLib.SOURCE_REMOVE
 
-    def _stop_timer(self):
+    def stop_timer(self):
+        """Do not choose the image that was selected with the arrow keys."""
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0

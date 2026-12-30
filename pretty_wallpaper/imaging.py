@@ -4,6 +4,7 @@ Based on pretty-wallpaper.py of the Nemo action (wallpaper-shellextension). With
 the default options the result is identical, so port changes in both directions.
 """
 import io
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -20,6 +21,10 @@ SIZES = (
     "three_quarters",   # at most 3/4 of the free width and height, small images are enlarged
     "max",              # as large as possible, small images are enlarged
 )
+HUGE = 100_000_000         # pixels; larger images are reduced to save memory
+VECTOR_SIZE = 3840         # longer side when drawing SVG
+# Pillow rejects images with more than twice as many pixels. Its default is too low for panoramas.
+Image.MAX_IMAGE_PIXELS = 200_000_000
 LUMA = np.array([0.299, 0.587, 0.114], dtype=np.float32)
 
 
@@ -35,14 +40,21 @@ class Options:
 def load_image(path):
     """Load the image upright, in sRGB, as RGBA."""
     try:
-        # Transpose before loading: Pillow 9.0 fails on TIFF otherwise.
-        img = ImageOps.exif_transpose(Image.open(path))
-        img.load()
+        img = Image.open(path)
+        if img.format == "TIFF":
+            img.load()  # already rotates the image, exif_transpose() of Pillow 9.0 would do it again
+        else:
+            img = ImageOps.exif_transpose(img)
+            img.load()
     except Image.UnidentifiedImageError:
         img = load_with_gdkpixbuf(path)  # HEIC, SVG etc.
 
-    if img.mode.startswith("I"):  # 16 bit grayscale
-        img = Image.fromarray((np.asarray(img).astype(np.uint32) >> 8).clip(0, 255).astype(np.uint8))
+    if img.width * img.height > HUGE and img.mode in ("L", "RGB", "RGBA", "CMYK"):
+        icc = img.info.get("icc_profile")
+        img = img.reduce(math.ceil(math.sqrt(img.width * img.height / HUGE)))
+        img.info["icc_profile"] = icc
+    if img.mode.startswith("I") or img.mode == "F":
+        img = _to_8_bit(img)
 
     icc = img.info.get("icc_profile")
     if icc and img.mode in ("RGB", "RGBA", "CMYK"):
@@ -55,11 +67,26 @@ def load_image(path):
     return img.convert("RGBA")
 
 
+def _to_8_bit(img):
+    """Convert grayscale with 16 or 32 bits, or floating point numbers."""
+    levels = np.nan_to_num(np.asarray(img).astype(np.float64)).clip(0)
+    top = levels.max()
+    if top > 65535:
+        levels *= 65535 / top
+    elif img.mode == "F" and top <= 255:  # usually 0 to 1, or 0 to 255
+        levels *= 65535 if top <= 1 else 257
+    return Image.fromarray((levels.astype(np.uint32) >> 8).clip(0, 255).astype(np.uint8))
+
+
 def load_with_gdkpixbuf(path):
     import gi
     gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import GdkPixbuf
-    pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(path)).apply_embedded_orientation()
+    info = GdkPixbuf.Pixbuf.get_file_info(str(path))[0]
+    if info and info.is_scalable():
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), VECTOR_SIZE, VECTOR_SIZE, True)
+    else:
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(path)).apply_embedded_orientation()
     mode = "RGBA" if pixbuf.get_has_alpha() else "RGB"
     return Image.frombytes(mode, (pixbuf.get_width(), pixbuf.get_height()),
                            pixbuf.get_pixels(), "raw", mode, pixbuf.get_rowstride())

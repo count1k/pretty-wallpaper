@@ -5,14 +5,16 @@ from .lazy import LazyLoader
 
 Size = GnomeDesktop.DesktopThumbnailSize
 FAILED = object()
+MEMORY = 200_000_000     # bytes
 
 
 class ThumbnailLoader:
     def __init__(self, on_ready):
         self._factories = {size: GnomeDesktop.DesktopThumbnailFactory.new(size)
                            for size in (Size.NORMAL, Size.LARGE, Size.XLARGE)}
-        self._loader = LazyLoader(self._load, on_ready, workers=4, limit=500, failed=FAILED,
-                                  convert=lambda pixbuf: Gdk.cairo_surface_create_from_pixbuf(pixbuf, 1, None))
+        self._loader = LazyLoader(self._load, on_ready, workers=4, limit=MEMORY, failed=FAILED,
+                                  convert=lambda pixbuf: Gdk.cairo_surface_create_from_pixbuf(pixbuf, 1, None),
+                                  cost=lambda surface: surface.get_stride() * surface.get_height())
         self.cancel = self._loader.cancel
 
     def get(self, image, pixels):
@@ -32,16 +34,20 @@ class ThumbnailLoader:
                 return GdkPixbuf.Pixbuf.new_from_file(path)
         if not factory.can_thumbnail(uri, image.mime, image.mtime):
             raise ValueError("no thumbnail possible")
+        # The optional parameter `cancellable` is left out: it does not exist in Linux Mint 21.
         try:
-            pixbuf = factory.generate_thumbnail(uri, image.mime, None)
+            pixbuf = factory.generate_thumbnail(uri, image.mime)
         except GLib.Error:
             pixbuf = None
         try:
             if pixbuf:
-                factory.save_thumbnail(pixbuf, uri, image.mtime, None)
+                factory.save_thumbnail(pixbuf, uri, image.mtime)
             else:
-                factory.create_failed_thumbnail(uri, image.mtime, None)
-        except GLib.Error:
+                # Other programs will not try again. So this must not be a problem of the network.
+                with open(image.path, "rb") as file:
+                    file.read(1)
+                factory.create_failed_thumbnail(uri, image.mtime)
+        except (GLib.Error, OSError):
             pass  # cache not writable: the thumbnail is still usable
         if not pixbuf:
             raise ValueError("no thumbnail possible")

@@ -8,8 +8,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image
@@ -121,6 +123,76 @@ class Compose(unittest.TestCase):
         self.assertEqual(result.getpixel((320, 340)), (0, 0, 0))
 
 
+class LoadImage(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+
+    def test_orientation(self):
+        upright = Image.new("RGB", (60, 40), "blue")
+        upright.paste("red", (0, 0, 30, 20))    # top left
+        undo = {1: None, 2: Image.FLIP_LEFT_RIGHT, 3: Image.ROTATE_180, 4: Image.FLIP_TOP_BOTTOM,
+                5: Image.TRANSPOSE, 6: Image.ROTATE_90, 7: Image.TRANSVERSE, 8: Image.ROTATE_270}
+        for orientation, method in undo.items():
+            stored = upright if method is None else upright.transpose(method)
+            exif = Image.Exif()
+            exif[274] = orientation
+            stored.save(self.folder / "x.tif", tiffinfo={274: orientation})
+            stored.save(self.folder / "x.jpg", exif=exif, quality=100)
+            for name in ("x.tif", "x.jpg"):
+                image = imaging.load_image(self.folder / name)
+                self.assertEqual(image.size, (60, 40), (name, orientation))
+                self.assertGreater(image.getpixel((10, 8))[0], 200, (name, orientation))
+                self.assertGreater(image.getpixel((50, 32))[2], 200, (name, orientation))
+
+    def test_grayscale_with_more_than_8_bits(self):
+        cases = ((np.uint16, 65535), (np.int32, 65535), (np.int32, 2**31 - 1), (np.float32, 1), (np.float32, 255))
+        for dtype, white in cases:
+            levels = np.array([[0, white / 2, white]] * 3).astype(dtype)
+            Image.fromarray(levels).save(self.folder / "gray.tif")
+            pixels = np.asarray(imaging.load_image(self.folder / "gray.tif"))[0, :, 0]
+            self.assertTrue(np.abs(pixels.astype(int) - (0, 127, 255)).max() <= 1, (dtype, white, pixels))
+
+    def test_huge_images_are_reduced(self):
+        Image.new("RGB", (400, 100), "red").save(self.folder / "x.png")
+        with mock.patch.object(imaging, "HUGE", 10000):
+            image = imaging.load_image(self.folder / "x.png")
+        self.assertEqual((image.size, image.getpixel((0, 0))), ((200, 50), (255, 0, 0, 255)))
+        self.assertGreaterEqual(Image.MAX_IMAGE_PIXELS * 2, 20000 * 9500)
+
+    def test_vector_images_are_drawn_large(self):
+        (self.folder / "x.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24"/></svg>')
+        self.assertEqual(imaging.load_image(self.folder / "x.svg").size, (3840, 1920))
+
+
+class Loader(unittest.TestCase):
+    """Without threads: call _deliver() like the worker would do."""
+
+    def loader(self, limit):
+        from pretty_wallpaper import lazy
+        return lazy.LazyLoader(lambda key: key, lambda: None, workers=0, limit=limit, cost=lambda value: 10)
+
+    def test_visible_values_are_kept(self):
+        loader = self.loader(50)
+        for key in range(20):
+            loader._deliver(key, key, False)
+        self.assertEqual([loader.get(key) for key in range(20)], list(range(20)))
+        with mock.patch("time.monotonic", return_value=time.monotonic() + 60):
+            loader._deliver(20, 20, False)
+        self.assertEqual(sorted(loader._cache), [16, 17, 18, 19, 20])
+        self.assertEqual(loader._total, 50)
+
+    def test_failures_are_tried_again_after_a_reload(self):
+        loader = self.loader(50)
+        loader._deliver("good", 1, False)
+        loader._deliver("bad", None, True)
+        self.assertIsNone(loader.get("bad", "loading"))
+        loader.cancel()
+        self.assertEqual((loader.get("bad", "loading"), loader.get("good"), loader._total), ("loading", 1, 10))
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -176,7 +248,6 @@ class Files(unittest.TestCase):
 
     def test_panel_margins(self):
         from types import SimpleNamespace as Box
-        from unittest import mock
 
         from pretty_wallpaper import desktop
         screen = Box(x=100, y=0, width=1000, height=500)
@@ -254,6 +325,35 @@ class Files(unittest.TestCase):
         file.write_text("{broken")
         self.assertEqual(len(Favorites(file)), 0)
         self.assertEqual(file.with_suffix(".broken").read_text(), "{broken")
+
+    def test_unreadable_favorites_are_not_replaced(self):
+        file = self.folder / "favorites.json"
+        file.write_text('["/a"]')
+        with mock.patch.object(Path, "read_text", side_effect=PermissionError("no")):
+            favorites = Favorites(file)
+        self.assertEqual((len(favorites), str(favorites.error)), (0, "no"))
+        self.assertRaises(OSError, favorites.toggle, "/b")
+        self.assertEqual(file.read_text(), '["/a"]')
+
+    def test_thumbnail_failures(self):
+        """Only a broken image is marked as failed for all programs, not one that cannot be read."""
+        from pretty_wallpaper import thumbnails
+        good, broken, missing = (self.folder / name for name in ("good.png", "broken.png", "missing.png"))
+        Image.new("RGB", (300, 200), "red").save(good)
+        broken.write_text("x")
+        loader = object.__new__(thumbnails.ThumbnailLoader)
+        for path, saved, marked in ((good, 1, 0), (broken, 0, 1), (missing, 0, 0)):
+            factory = mock.Mock(**{"lookup.return_value": None})
+            real = thumbnails.GnomeDesktop.DesktopThumbnailFactory.new(thumbnails.Size.LARGE)
+            factory.generate_thumbnail.side_effect = real.generate_thumbnail
+            loader._factories = {thumbnails.Size.LARGE: factory}
+            image = files.ImageFile(str(path), path.name, "image/png", 1)
+            if saved:
+                self.assertGreater(loader._load((image, thumbnails.Size.LARGE)).get_width(), 200)
+            else:
+                self.assertRaises(Exception, loader._load, (image, thumbnails.Size.LARGE))
+            self.assertEqual((factory.save_thumbnail.call_count, factory.create_failed_thumbnail.call_count),
+                             (saved, marked), path)
 
     def test_config_survives_broken_files(self):
         file = self.folder / "settings.json"

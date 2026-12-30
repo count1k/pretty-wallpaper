@@ -1,5 +1,6 @@
 """Create wallpaper files in the background. Only the newest request counts."""
 import math
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -39,6 +40,22 @@ class WallpaperRenderer:
                 if file != output:
                     file.unlink(missing_ok=True)
 
+    @staticmethod
+    def _new_file(folder):
+        """Always a new name: Cinnamon ignores changes to a file it already shows."""
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder / f"wallpaper-{time.time_ns()}.png"
+
+    def copy(self, wallpaper, folder):
+        """Copy a finished wallpaper to one of the other folders. Raises OSError."""
+        output = self._new_file(folder)
+        try:
+            shutil.copyfile(wallpaper, output)
+        except BaseException:
+            output.unlink(missing_ok=True)
+            raise
+        return output
+
     def _work(self):
         while True:
             with self._condition:
@@ -64,9 +81,7 @@ class WallpaperRenderer:
         pixels = [math.ceil(margin * length - 0.01)
                   for margin, length in zip(margins, (width, height, width, height))]
         result = imaging.compose(self._loaded[1], size, options, pixels)
-        folder.mkdir(parents=True, exist_ok=True)
-        # Always a new name: Cinnamon ignores changes to a file it already shows.
-        output = folder / f"wallpaper-{time.time_ns()}.png"
+        output = self._new_file(folder)
         try:
             result.save(output, compress_level=1)
         except BaseException:
