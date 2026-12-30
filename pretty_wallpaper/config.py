@@ -15,6 +15,7 @@ SESSION_FILE = Path(GLib.get_user_runtime_dir()) / NAME / "session.json"
 WALLPAPER_DIR = Path(GLib.get_user_data_dir()) / NAME
 
 PANEL_MODES = "no", "yes", "centered"
+INTERVALS = 1, 5, 15, 30, 60, 3 * 60, 24 * 60     # minutes
 DEFAULTS = {
     "folder": "",            # empty: pictures folder
     "thumbnail_size": 256,
@@ -32,9 +33,12 @@ DEFAULTS = {
     # not come from this app
     "previous": {},
     "foreign": {},           # desktop.snapshot() of the last wallpaper that does not come from this app
+    "slideshow": "",         # folder of the running slideshow, empty: off
+    "slideshow_interval": 30,   # minutes, one of INTERVALS
+    "slideshow_changed": 0,  # time of the last change, in seconds since 1970
 }
 # In temporary mode, these are only kept in memory: they tell which images have been used.
-SESSION_KEYS = ("folder", "source", "output", "previous")
+SESSION_KEYS = ("folder", "source", "output", "previous", "slideshow")
 
 
 class Config:
@@ -65,6 +69,8 @@ class Config:
             stored.pop("size", None)
         if stored.get("avoid_panel") not in PANEL_MODES:
             stored.pop("avoid_panel", None)
+        if stored.get("slideshow_interval") not in INTERVALS:
+            stored.pop("slideshow_interval", None)
         # Ignore unknown keys and values of the wrong type, e.g. after manual edits.
         return {key: value for key, value in stored.items()
                 if key in DEFAULTS and self._valid(value, DEFAULTS[key])}
@@ -103,7 +109,8 @@ class Config:
             return
         if temporary:
             # The current wallpaper becomes temporary as well, its permanent file is deleted.
-            self._kept = {**self._session_values(), "source": "", "output": "", "previous": {}}
+            self._kept = {**self._session_values(), "source": "", "output": "", "previous": {},
+                          "slideshow": ""}
         else:
             # Forget the images of the temporary mode, but not the wallpaper from before.
             self._values.update(self._kept)

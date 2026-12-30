@@ -16,6 +16,19 @@ SCRIPT = Path(GLib.get_user_data_dir()) / NAME / "restore.sh"
 AUTOSTART = Path(GLib.get_user_config_dir()) / "autostart" / f"{NAME}-restore.desktop"
 
 
+def escape(path):
+    """Write a path as a value of a desktop entry."""
+    return str(path).replace("\\", "\\\\")
+
+
+def quote(path):
+    """Write a path as an argument of "Exec" in a desktop entry."""
+    path = str(path)
+    for character in '\\"`$':
+        path = path.replace(character, "\\" + character)
+    return '"' + escape(path).replace("%", "%%") + '"'
+
+
 def schedule(state):
     """`state`: see desktop.snapshot(). Raises OSError."""
     def setting(schema, key, value):
@@ -37,18 +50,13 @@ def schedule(state):
     SCRIPT.parent.mkdir(parents=True, exist_ok=True)
     SCRIPT.write_text(text, "utf-8")
 
-    # Quoting rules of the desktop entry specification
-    path = str(SCRIPT)
-    for character in '\\"`$':
-        path = path.replace(character, "\\" + character)
-    path = path.replace("\\", "\\\\").replace("%", "%%")
     AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
     AUTOSTART.write_text("\n".join((
         "[Desktop Entry]",
         "Type=Application",
         "Name=Pretty Wallpaper: restore wallpaper",
         "Name[de]=Pretty Wallpaper: Hintergrundbild wiederherstellen",
-        f"Exec=/bin/sh \"{path}\"",
+        f"Exec=/bin/sh {quote(SCRIPT)}",
         "OnlyShowIn=X-Cinnamon;",
         "X-GNOME-Autostart-Phase=Initialization",  # before the desktop appears
         "")), "utf-8")

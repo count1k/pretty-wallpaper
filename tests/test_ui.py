@@ -373,6 +373,93 @@ def child_favorite_image():
     print(json.dumps(results))
 
 
+def child_slideshow():
+    """Start the slideshow, close the window, log in again, then change the wallpaper elsewhere."""
+    signal.alarm(25)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import GLib
+
+    from pretty_wallpaper import app, desktop, slideshow
+    slideshow.CHECK = 100
+    results = {}
+
+    def run(steps, background=False):
+        application = app.App(background)
+        running = []
+
+        def step():
+            window = application._window
+            if not window or window._requested or window._listing or not window.grid.images:
+                return GLib.SOURCE_CONTINUE
+            if not running:
+                running.append(steps(application, window))
+            return next(running[0], "end") != "end"
+        source = GLib.timeout_add(300, step)
+        application.run([])
+        if not running:
+            GLib.source_remove(source)
+        return bool(running)
+
+    def state(window):
+        output = Path(window.config["output"])
+        return [os.path.basename(window.config["source"]), window.get_visible(),
+                output.exists() and desktop.current_wallpaper_uri() == output.as_uri(),
+                slideshow.AUTOSTART.exists()]
+
+    def first(application, window):
+        button = window.slideshow_button
+        results["before"] = [button.toggle.get_sensitive(), slideshow.AUTOSTART.exists()]
+        button.interval.set_active_id("5")
+        button.toggle.clicked()
+        yield
+        results["started"] = state(window)
+        yield
+        results["not due"] = state(window)
+        window.close()
+        yield
+        window.config["slideshow_changed"] = 0
+        yield
+        yield
+        results["hidden"] = state(window)
+        application.activate()
+        yield
+        results["opened"] = [*state(window), window.background]
+        window.choose(window.grid.images[0].path)     # does not end the slideshow
+        yield
+        results["chosen"] = [*state(window), bool(window.slideshow.folder)]
+        window.panel.switches["temporary"].set_active(True)
+        results["temporary"] = [*state(window), bool(window.slideshow.folder)]
+        window.panel.switches["temporary"].set_active(False)
+        results["permanent"] = [*state(window), bool(window.slideshow.folder)]
+        # A broken image and a missing folder are skipped without a message.
+        folder = window.slideshow.folder
+        window.config["slideshow"], window.config["slideshow_changed"] = sys.argv[2] + "/broken", 0
+        yield
+        yield
+        results["broken"] = [*state(window), window._error.get_visible()]
+        window.config["slideshow"], window.config["slideshow_changed"] = "/missing", 0
+        yield
+        yield
+        results["missing"] = [*state(window), window._error.get_visible()]
+        window.config["slideshow"] = folder
+        window.config.save()
+        application.quit()      # like the end of the session
+
+    def login(application, window):
+        results["login"] = [*state(window), window.background]
+        window.config["slideshow_changed"] = 0
+        yield
+        yield
+        results["login later"] = state(window)
+        desktop.restore({"uri": "file:///other.png", "options": "zoom", "slideshow": False})
+
+    run(first)
+    run(login, background=True)
+    results["ended"] = [slideshow.AUTOSTART.exists(), desktop.current_wallpaper_uri()]
+    results["nothing to do"] = run(login, background=True)
+    print(json.dumps(results))
+
+
 def child_help():
     """Open the help window with F1, twice, and close it with Escape. Then open the About dialog."""
     signal.alarm(20)
@@ -571,6 +658,28 @@ class Ui(unittest.TestCase):
             self.assertTrue(results["selected"])
             self.assertEqual(results["random"], [True, True, 0, True])
 
+    def test_slideshow(self):
+        with self.run_child("child_slideshow", "{profile}",
+                            more_files={"broken/a.png": lambda _profile: b"broken"}) as (profile, results):
+            self.assertEqual(results["before"], [True, False])
+            one = results["started"][0]
+            two, = {"red.png", "x.png"} - {one}
+            self.assertEqual(results["started"], [one, True, True, True])
+            self.assertEqual(results["not due"], results["started"])
+            self.assertEqual(results["hidden"], [two, False, True, True])
+            self.assertEqual(results["opened"], [two, True, True, True, False])
+            self.assertEqual(results["chosen"], ["red.png", True, True, True, True])
+            self.assertEqual(results["temporary"], ["red.png", True, True, False, True])
+            self.assertEqual(results["permanent"], results["chosen"])
+            self.assertEqual(results["broken"], ["red.png", True, True, True, False])
+            self.assertEqual(results["missing"], results["broken"])
+            self.assertEqual(results["login"], ["red.png", False, True, True, True])
+            self.assertEqual(results["login later"], ["x.png", False, True, True])
+            self.assertEqual(results["ended"], [False, "file:///other.png"])
+            self.assertFalse(results["nothing to do"])
+            settings = json.loads((profile / "config/pretty-wallpaper/settings.json").read_text())
+            self.assertEqual((settings["slideshow"], settings["slideshow_interval"]), ("", 5))
+
     def test_robust(self):
         with self.run_child("child_robust", "{profile}") as (profile, results):
             self.assertEqual(results["back"], ["red.png", True])
@@ -630,6 +739,8 @@ if __name__ == "__main__":
         child_favorite_folders()
     elif sys.argv[1:2] == ["child_favorite_image"]:
         child_favorite_image()
+    elif sys.argv[1:2] == ["child_slideshow"]:
+        child_slideshow()
     elif sys.argv[1:2] == ["child_robust"]:
         child_robust()
     elif sys.argv[1:2] == ["child_help"]:

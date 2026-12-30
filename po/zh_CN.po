@@ -2,95 +2,99 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:16+0100\n"
+"POT-Creation-Date: 2026-12-30 13:23+0100\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: pretty_wallpaper/app.py:44
+#: pretty_wallpaper/app.py:49
 msgid "The favorites could not be read."
 msgstr "无法读取收藏。"
 
-#: pretty_wallpaper/app.py:119 pretty_wallpaper/help.py:60
+#: pretty_wallpaper/app.py:127 pretty_wallpaper/help.py:64
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr "缩略图大小（Ctrl + 鼠标滚轮）"
 
-#: pretty_wallpaper/app.py:124
+#: pretty_wallpaper/app.py:132
 msgid "About"
 msgstr "关于"
 
-#: pretty_wallpaper/app.py:124 pretty_wallpaper/app.py:131
-#: pretty_wallpaper/help.py:62 pretty_wallpaper/help.py:70
+#: pretty_wallpaper/app.py:132 pretty_wallpaper/app.py:139
+#: pretty_wallpaper/help.py:66 pretty_wallpaper/help.py:74
 msgid "Help"
 msgstr "帮助"
 
-#: pretty_wallpaper/app.py:136 pretty_wallpaper/help.py:30
-#: pretty_wallpaper/help.py:58
+#: pretty_wallpaper/app.py:144 pretty_wallpaper/help.py:30
+#: pretty_wallpaper/help.py:62
 msgid "Random image"
 msgstr "随机图片"
 
-#: pretty_wallpaper/app.py:138
+#: pretty_wallpaper/app.py:146
 msgid "Set a random image from this folder as wallpaper (Ctrl + R)"
 msgstr "将此文件夹中的随机图片设为壁纸（Ctrl + R）"
 
-#: pretty_wallpaper/app.py:164 pretty_wallpaper/help.py:26
-#: pretty_wallpaper/sidebar.py:102
-msgid "Favorites"
-msgstr "收藏"
-
-#: pretty_wallpaper/app.py:167 pretty_wallpaper/sidebar.py:119
+#: pretty_wallpaper/app.py:181 pretty_wallpaper/sidebar.py:119
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: pretty_wallpaper/app.py:180
+#: pretty_wallpaper/app.py:194
 msgid "This folder cannot be opened."
 msgstr "无法打开此文件夹。"
 
-#: pretty_wallpaper/app.py:183
+#: pretty_wallpaper/app.py:197
 msgid "None of your favorites can be found at the moment."
 msgstr "目前找不到您的任何收藏。"
 
-#: pretty_wallpaper/app.py:184
+#: pretty_wallpaper/app.py:198
 msgid "No favorite images yet. Click the heart on an image to add it."
 msgstr "还没有收藏的图片。点击图片上的心形即可添加。"
 
-#: pretty_wallpaper/app.py:186
+#: pretty_wallpaper/app.py:200
 msgid "There are no images in this folder."
 msgstr "此文件夹中没有图片。"
 
-#: pretty_wallpaper/app.py:188
+#: pretty_wallpaper/app.py:202
 msgid "{} image"
 msgid_plural "{} images"
 msgstr[0] "{} 张图片"
 
-#: pretty_wallpaper/app.py:191
+#: pretty_wallpaper/app.py:205
 msgid "{} not available"
 msgstr "{} 张不可用"
 
-#: pretty_wallpaper/app.py:218 pretty_wallpaper/app.py:225
+#: pretty_wallpaper/app.py:223 pretty_wallpaper/help.py:26
+#: pretty_wallpaper/sidebar.py:102
+msgid "Favorites"
+msgstr "收藏"
+
+#: pretty_wallpaper/app.py:237 pretty_wallpaper/app.py:244
 msgid "The favorites could not be saved."
 msgstr "无法保存收藏。"
 
-#: pretty_wallpaper/app.py:350
+#: pretty_wallpaper/app.py:306
+msgid "The slideshow cannot continue after the next login."
+msgstr "下次登录后无法继续播放幻灯片。"
+
+#: pretty_wallpaper/app.py:443
 msgid "The previous wallpaper no longer exists."
 msgstr "上一张壁纸已不存在。"
 
-#: pretty_wallpaper/app.py:374 pretty_wallpaper/app.py:392
-#: pretty_wallpaper/app.py:437
+#: pretty_wallpaper/app.py:468 pretty_wallpaper/app.py:486
+#: pretty_wallpaper/app.py:535
 msgid "The wallpaper could not be saved."
 msgstr "无法保存壁纸。"
 
-#: pretty_wallpaper/app.py:398
+#: pretty_wallpaper/app.py:492
 msgid "Saved in {}"
 msgstr "已保存到 {}"
 
-#: pretty_wallpaper/app.py:474
+#: pretty_wallpaper/app.py:580
 msgid "Could not create the wallpaper from “{}”."
 msgstr "无法用“{}”创建壁纸。"
 
-#: pretty_wallpaper/app.py:551
+#: pretty_wallpaper/app.py:665
 msgid "Pretty Wallpaper needs the Cinnamon desktop."
 msgstr "Pretty Wallpaper 需要 Cinnamon 桌面环境。"
 
@@ -131,140 +135,154 @@ msgstr ""
 "从打开的文件夹或您的收藏中随机设置一张图片。在所有图片都显示过之前，不会重"
 "复。"
 
-#: pretty_wallpaper/help.py:33 pretty_wallpaper/help.py:56
+#: pretty_wallpaper/help.py:33 pretty_wallpaper/slideshow.py:99
+msgid "Slideshow"
+msgstr "幻灯片"
+
+#: pretty_wallpaper/help.py:34
+msgid ""
+"Changes the wallpaper automatically, with random images from the open folder "
+"or from your favorites. It continues after you close the window. To stop it, "
+"open the app again. It also ends if the wallpaper is changed by another "
+"program."
+msgstr ""
+"使用打开的文件夹或您的收藏中的随机图片自动更换壁纸。关闭窗口后会继续播放。要"
+"停止，请重新打开应用。如果其他程序更改了壁纸，幻灯片也会结束。"
+
+#: pretty_wallpaper/help.py:37 pretty_wallpaper/help.py:60
 #: pretty_wallpaper/panel.py:104
 msgid "Back"
 msgstr "返回"
 
-#: pretty_wallpaper/help.py:34
+#: pretty_wallpaper/help.py:38
 msgid ""
 "Switches between the current and the previous wallpaper, even if the "
 "previous one was not set with this app."
 msgstr "在当前壁纸和上一张壁纸之间切换，即使上一张不是用本应用设置的。"
 
-#: pretty_wallpaper/help.py:36 pretty_wallpaper/help.py:59
+#: pretty_wallpaper/help.py:40 pretty_wallpaper/help.py:63
 #: pretty_wallpaper/panel.py:108
 msgid "Save permanently"
 msgstr "永久保存"
 
-#: pretty_wallpaper/help.py:37
+#: pretty_wallpaper/help.py:41
 msgid ""
 "Stores a copy of the finished wallpaper in your pictures folder. Otherwise, "
 "only the current wallpaper is kept."
 msgstr "将制作好的壁纸副本保存到您的图片文件夹。否则只保留当前壁纸。"
 
-#: pretty_wallpaper/help.py:39 pretty_wallpaper/panel.py:173
+#: pretty_wallpaper/help.py:43 pretty_wallpaper/panel.py:173
 msgid "Only until _restart"
 msgstr "仅到重启为止(_R)"
 
-#: pretty_wallpaper/help.py:40
+#: pretty_wallpaper/help.py:44
 msgid ""
 "The wallpaper is kept only in memory. After the next login, the wallpaper "
 "shown below the switch is back. Click it to restore it immediately."
 msgstr ""
 "壁纸仅保存在内存中。下次登录后，会恢复开关下方显示的壁纸。点击它可立即恢复。"
 
-#: pretty_wallpaper/help.py:42
+#: pretty_wallpaper/help.py:46
 msgid "Image options"
 msgstr "图片选项"
 
-#: pretty_wallpaper/help.py:43
+#: pretty_wallpaper/help.py:47
 msgid ""
 "The options apply immediately to the current wallpaper, if it was set with "
 "this app."
 msgstr "如果当前壁纸是用本应用设置的，选项会立即生效。"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:143
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:143
 msgid "Blurred copy of the image, instead of a plain color"
 msgstr "使用图片的模糊副本，而不是纯色"
 
-#: pretty_wallpaper/help.py:44 pretty_wallpaper/panel.py:143
+#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:143
 msgid "_Blurred"
 msgstr "模糊(_B)"
 
-#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:122
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:122
 msgid "As large as possible, but small images are not enlarged"
 msgstr "尽可能大，但不放大小图片"
 
-#: pretty_wallpaper/help.py:45 pretty_wallpaper/panel.py:122
+#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:122
 msgid "Normal"
 msgstr "正常"
 
-#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:123
+#: pretty_wallpaper/help.py:50 pretty_wallpaper/panel.py:123
 msgid "3/4"
 msgstr "3/4"
 
-#: pretty_wallpaper/help.py:46 pretty_wallpaper/panel.py:124
+#: pretty_wallpaper/help.py:50 pretty_wallpaper/panel.py:124
 msgid ""
 "At most three quarters of the screen, small images are enlarged up to twice "
 "the size"
 msgstr "最多占屏幕的四分之三，小图片最多放大到两倍"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:125
+#: pretty_wallpaper/help.py:51 pretty_wallpaper/panel.py:125
 msgid "As large as possible, small images are enlarged up to twice the size"
 msgstr "尽可能大，小图片最多放大到两倍"
 
-#: pretty_wallpaper/help.py:47 pretty_wallpaper/panel.py:125
+#: pretty_wallpaper/help.py:51 pretty_wallpaper/panel.py:125
 msgid "Max"
 msgstr "最大"
 
-#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/help.py:52 pretty_wallpaper/panel.py:134
 msgid "Drop shadow around the image"
 msgstr "图片周围的阴影"
 
-#: pretty_wallpaper/help.py:48 pretty_wallpaper/panel.py:134
+#: pretty_wallpaper/help.py:52 pretty_wallpaper/panel.py:134
 msgid "_Shadow"
 msgstr "阴影(_S)"
 
-#: pretty_wallpaper/help.py:49 pretty_wallpaper/panel.py:133
+#: pretty_wallpaper/help.py:53 pretty_wallpaper/panel.py:133
 msgid "Keep panel clear"
 msgstr "避开面板"
 
-#: pretty_wallpaper/help.py:50 pretty_wallpaper/panel.py:130
+#: pretty_wallpaper/help.py:54 pretty_wallpaper/panel.py:130
 msgid ""
 "Shrink images that would be covered by the panel, unless it hides "
 "automatically"
 msgstr "缩小会被面板遮住的图片，除非面板自动隐藏"
 
-#: pretty_wallpaper/help.py:51 pretty_wallpaper/panel.py:131
+#: pretty_wallpaper/help.py:55 pretty_wallpaper/panel.py:131
 msgid "Centered"
 msgstr "居中"
 
-#: pretty_wallpaper/help.py:52 pretty_wallpaper/panel.py:132
+#: pretty_wallpaper/help.py:56 pretty_wallpaper/panel.py:132
 msgid ""
 "Keep the same space free on the opposite side, so that the image is centered "
 "on the screen"
 msgstr "在另一侧留出相同的空间，使图片位于屏幕中央"
 
-#: pretty_wallpaper/help.py:53 pretty_wallpaper/panel.py:148
+#: pretty_wallpaper/help.py:57 pretty_wallpaper/panel.py:148
 msgid "Black and _white"
 msgstr "黑白(_W)"
 
-#: pretty_wallpaper/help.py:53 pretty_wallpaper/panel.py:149
+#: pretty_wallpaper/help.py:57 pretty_wallpaper/panel.py:149
 msgid "With more contrast. Applies to the image and the background"
 msgstr "提高对比度。应用于图片和背景"
 
-#: pretty_wallpaper/help.py:54
+#: pretty_wallpaper/help.py:58
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
-#: pretty_wallpaper/help.py:55
+#: pretty_wallpaper/help.py:59
 msgid "Select an image. After a short pause, it becomes the wallpaper"
 msgstr "选择图片。稍作停顿后，它将成为壁纸"
 
-#: pretty_wallpaper/help.py:57
+#: pretty_wallpaper/help.py:61
 msgid "Add the selected image or folder to the favorites, or remove it"
 msgstr "将所选图片或文件夹添加到收藏，或从中移除"
 
-#: pretty_wallpaper/help.py:61
+#: pretty_wallpaper/help.py:65
 msgid "Reload the folder"
 msgstr "重新加载文件夹"
 
-#: pretty_wallpaper/help.py:63
+#: pretty_wallpaper/help.py:67
 msgid "Good to know"
 msgstr "使用须知"
 
-#: pretty_wallpaper/help.py:64
+#: pretty_wallpaper/help.py:68
 msgid ""
 "With several monitors, all of them show the same wallpaper. It is made for "
 "the primary monitor. Setting a wallpaper turns off the slideshow of Cinnamon."
@@ -272,7 +290,7 @@ msgstr ""
 "使用多台显示器时，所有显示器显示同一张壁纸，壁纸按主显示器制作。设置壁纸会关"
 "闭 Cinnamon 的幻灯片放映。"
 
-#: pretty_wallpaper/help.py:113
+#: pretty_wallpaper/help.py:117
 msgid "Browse your images and set them as pretty wallpapers"
 msgstr "浏览您的图片，并将其设为漂亮的壁纸"
 
@@ -341,3 +359,46 @@ msgstr "主文件夹"
 #: pretty_wallpaper/sidebar.py:45
 msgid "File System"
 msgstr "文件系统"
+
+#: pretty_wallpaper/slideshow.py:85
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{} 分钟"
+
+#: pretty_wallpaper/slideshow.py:87
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{} 小时"
+
+#: pretty_wallpaper/slideshow.py:88
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{} 天"
+
+#: pretty_wallpaper/slideshow.py:95
+msgid "Change the wallpaper automatically"
+msgstr "自动更换壁纸"
+
+#: pretty_wallpaper/slideshow.py:110
+msgid "Interval"
+msgstr "间隔"
+
+#: pretty_wallpaper/slideshow.py:130
+msgid "Random images from “{}”"
+msgstr "来自“{}”的随机图片"
+
+#: pretty_wallpaper/slideshow.py:133
+msgid "Continues after you close the window, until you log out."
+msgstr "关闭窗口后会继续播放，直到您注销。"
+
+#: pretty_wallpaper/slideshow.py:134
+msgid "Continues after you close the window, and after the next login."
+msgstr "关闭窗口后以及下次登录后会继续播放。"
+
+#: pretty_wallpaper/slideshow.py:135
+msgid "Start"
+msgstr "开始"
+
+#: pretty_wallpaper/slideshow.py:135
+msgid "Stop"
+msgstr "停止"

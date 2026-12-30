@@ -18,6 +18,7 @@ from .renderer import WallpaperRenderer
 from .saving import save_copy
 from .shuffle import Shuffle
 from .sidebar import Sidebar
+from .slideshow import OPTION, Slideshow, SlideshowButton
 
 
 class Window(Gtk.ApplicationWindow):
@@ -35,6 +36,10 @@ class Window(Gtk.ApplicationWindow):
         self._help = None
         self.closing = False        # hidden, and waiting for the requested wallpaper
         self._saved = None          # generated file that has been saved permanently
+        self.background = False     # hidden, because only the slideshow is running
+        self.slideshow = Slideshow(self.config, self._next_slide)
+        self._slide = None          # requested image, if the slideshow has chosen it
+        self._listing = False       # looking for the next image of the slideshow
         self._build()
 
         self._watch = desktop.watch_wallpaper(self._on_wallpaper_changed)
@@ -48,6 +53,9 @@ class Window(Gtk.ApplicationWindow):
                       or GLib.get_home_dir())
         self.open_folder(folder)
         self.sidebar.reveal(folder)
+        self.slideshow.resume()
+        if self.slideshow.folder:
+            self._update_autostart()  # the app may have been moved
 
     # --- Widgets -------------------------------------------------------------
 
@@ -133,11 +141,16 @@ class Window(Gtk.ApplicationWindow):
         bar.pack_end(self.size, False, False, 0)
         bar.pack_end(Gtk.Image(icon_name="image-x-generic-symbolic"), False, False, 0)
         self.random_button = Gtk.Button(
-            label=_("Random image"), always_show_image=True, margin_end=16,
+            label=_("Random image"), always_show_image=True,
             image=Gtk.Image.new_from_icon_name("media-playlist-shuffle-symbolic", Gtk.IconSize.BUTTON),
             tooltip_text=_("Set a random image from this folder as wallpaper (Ctrl + R)"))
         self.random_button.connect("clicked", lambda _button: self.choose_random())
-        bar.pack_end(self.random_button, False, False, 0)
+        self.slideshow_button = SlideshowButton(self.config, self.toggle_slideshow,
+                                                self._on_interval_changed)
+        buttons = Gtk.Box(spacing=8, margin_end=16)
+        buttons.pack_start(self.random_button, False, False, 0)
+        buttons.pack_start(self.slideshow_button, False, False, 0)
+        bar.pack_end(buttons, False, False, 0)
         return bar
 
     def show_help(self):
@@ -160,8 +173,9 @@ class Window(Gtk.ApplicationWindow):
         is_favorites = folder == favorites.FOLDER
         self.grid.show_folder_symbol = is_favorites
         self.random_button.set_sensitive(False)
+        self._update_slideshow()
         paths = list(self.favorites) if is_favorites else []
-        name = _("Favorites") if is_favorites else GLib.filename_display_name(folder)
+        name = self._folder_name(folder)
         self._folder_label.set_text(name)
         self.grid.set_images([])
         self._show_message(_("Loading…"))
@@ -193,6 +207,7 @@ class Window(Gtk.ApplicationWindow):
                 self.grid.set_images(result)
                 self._stack.set_visible_child_name("grid")
                 self.random_button.set_sensitive(True)
+                self._update_slideshow()
                 if select:
                     self.grid.select(select)
                     self.grid.grab_focus()
@@ -202,6 +217,10 @@ class Window(Gtk.ApplicationWindow):
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, daemon=True).start()
+
+    @staticmethod
+    def _folder_name(folder):
+        return _("Favorites") if folder == favorites.FOLDER else GLib.filename_display_name(folder)
 
     def show_in_folder(self, path):
         """Open the folder of an image, here and in the tree."""
@@ -233,6 +252,7 @@ class Window(Gtk.ApplicationWindow):
 
     def choose(self, path):
         self._requested = path
+        self._slide = None
         self._error.hide()
         self.panel.set_busy(True)
         self._update_current()
@@ -251,6 +271,78 @@ class Window(Gtk.ApplicationWindow):
             self.grid.select(path)
             self.choose(path)
 
+    # --- Slideshow -----------------------------------------------------------
+
+    def toggle_slideshow(self):
+        if self.slideshow.folder:
+            self._stop_slideshow()
+            return
+        self.slideshow.start(self._folder)
+        self.config.save()
+        self._update_autostart()
+        self._update_slideshow()
+
+    def _stop_slideshow(self):
+        """Also called if the wallpaper does not come from this app any more."""
+        if not self.slideshow.folder:
+            return
+        self.slideshow.stop()
+        if self._slide:
+            self._stop_request()
+        self.config.save()
+        self._update_autostart()
+        self._update_slideshow()
+        if self.background:     # nothing left to do
+            GLib.idle_add(self.destroy)
+
+    def _on_interval_changed(self, minutes):
+        self.config["slideshow_interval"] = minutes
+        self.config.save()
+
+    def _update_autostart(self):
+        try:
+            self.slideshow.update_autostart()
+        except OSError as error:
+            self._show_error(_("The slideshow cannot continue after the next login."), str(error))
+
+    def _update_slideshow(self):
+        running = self.slideshow.folder
+        path = self._folder_name(running or self._folder or "")
+        self.slideshow_button.update(bool(running), os.path.basename(path) or path, path,
+                                     bool(self.grid.images), self.config["temporary"])
+
+    def _next_slide(self):
+        """Look for the next image. New files are included, and the folder may be unavailable."""
+        if self._requested or self._listing:
+            return
+        self._listing = True
+        folder = self.slideshow.folder
+        paths = list(self.favorites) if folder == favorites.FOLDER else None
+
+        def work():
+            try:
+                result = files.list_images(folder) if paths is None else files.find_images(paths)
+            except OSError:
+                result = []
+            GLib.idle_add(done, result)
+
+        def done(images):
+            self._listing = False
+            if folder != self.slideshow.folder or self._requested:
+                return GLib.SOURCE_REMOVE
+            current = self.config["source"] if self._shows_own_wallpaper() else None
+            path = self._shuffle.pick((image.path for image in images), current)
+            if path:
+                self.choose(path)
+                self._slide = path
+            else:
+                self.slideshow.retry_later()
+            return GLib.SOURCE_REMOVE
+
+        threading.Thread(target=work, daemon=True).start()
+
+    # --- Current wallpaper ---------------------------------------------------
+
     def _shows_own_wallpaper(self):
         """False if the wallpaper has been changed by another program since."""
         output = self.config["output"]
@@ -262,6 +354,7 @@ class Window(Gtk.ApplicationWindow):
                 and not self._is_generated(desktop.current_wallpaper_uri())):
             # Another program has replaced the wallpaper of this app: "Back" returns to it.
             self.config["previous"] = {"source": self.config["source"]}
+            self._stop_slideshow()
         self._update_current()
 
     def _update_current(self):
@@ -325,6 +418,7 @@ class Window(Gtk.ApplicationWindow):
         shown = self.config["source"] if self._shows_own_wallpaper() else None
         if self._requested and self._requested != shown:
             self._stop_request()  # the new wallpaper is not visible yet: just keep the current one
+            self.slideshow.restart_interval()
             return
         previous = self.config["previous"]
         if not previous:
@@ -349,6 +443,7 @@ class Window(Gtk.ApplicationWindow):
         if file.get_path() and not file.query_exists():
             self._show_error(_("The previous wallpaper no longer exists."), file.get_path())
             return
+        self._stop_slideshow()
         self._remember_current()
         self.config["source"] = self.config["output"] = ""
         self.config.save()
@@ -359,7 +454,7 @@ class Window(Gtk.ApplicationWindow):
 
     def _stop_request(self):
         self._renderer.cancel()
-        self._requested = None
+        self._requested = self._slide = None
         self.panel.set_busy(False)
         self._update_current()
 
@@ -405,6 +500,8 @@ class Window(Gtk.ApplicationWindow):
         is_temporary = values.pop("temporary")
         if is_temporary != self.config["temporary"]:
             self._set_temporary(is_temporary)
+            self._update_autostart()
+            self._update_slideshow()
         own_source = self.config["source"] if self._shows_own_wallpaper() else None
         changed = any(self.config[name] != value for name, value in values.items())
         for name, value in values.items():
@@ -420,8 +517,10 @@ class Window(Gtk.ApplicationWindow):
 
     def _set_temporary(self, is_temporary):
         """Switch the mode and move the current wallpaper, at once: the setting always fits to it."""
+        slideshow = self.slideshow.folder
         if not self._shows_own_wallpaper():
             self.config.set_temporary(is_temporary)
+            self.config["slideshow"] = slideshow
             return
         source, old = self.config["source"], self.config["output"]
         output = None
@@ -440,6 +539,7 @@ class Window(Gtk.ApplicationWindow):
         if not is_temporary:
             temporary.cancel()
         self.config.set_temporary(is_temporary)
+        self.config["slideshow"] = slideshow
         self.config["source"], self.config["output"] = source, str(output)
         self.config.save()
         if self._saved == old:
@@ -447,7 +547,7 @@ class Window(Gtk.ApplicationWindow):
         self._renderer.keep_only(output)
 
     def _on_wallpaper_ready(self, source, output):
-        self._requested = None
+        self._requested = self._slide = None
         self.panel.set_busy(False)
         is_temporary = output.parent == temporary.TEMPORARY_DIR
         if is_temporary:
@@ -463,13 +563,20 @@ class Window(Gtk.ApplicationWindow):
             temporary.cancel()
         self._renderer.keep_only(output)
         self.config["source"], self.config["output"] = source, str(output)
+        self.slideshow.restart_interval()
         self.config.save()
         self._update_current()
+        if self.background:
+            self._renderer.free_memory()
         if self.closing:
             self.destroy()
 
     def _on_wallpaper_error(self, source, message):
+        is_slide = source == self._slide
         self._stop_request()
+        if is_slide:
+            self.slideshow.retry_later()  # with another image
+            return
         name = GLib.filename_display_basename(source)
         self._show_error(_("Could not create the wallpaper from “{}”.").format(name), message)
 
@@ -529,32 +636,49 @@ class Window(Gtk.ApplicationWindow):
         if not self.is_maximized():
             self.config["window"] = list(self.get_size())
         self.config.save()
-        if self._requested:  # finish the wallpaper first
+        if self._requested or self.slideshow.folder:  # finish the wallpaper first
             if self._help:
                 self._help.destroy()
-            self.closing = True
+            self.background = bool(self.slideshow.folder)
+            self.closing = not self.background
+            if self.background and not self._requested:
+                self._renderer.free_memory()
             self.hide()
             return Gdk.EVENT_STOP
         return Gdk.EVENT_PROPAGATE
 
 
 class App(Gtk.Application):
-    def __init__(self):
+    def __init__(self, background=False):
         super().__init__(application_id=APP_ID)
+        self._background = background   # start only the slideshow, without a window
+        self._window = None
 
     def do_activate(self):
-        window = self.get_active_window()
+        background, self._background = self._background, False
+        window = self._window
         if not window:
             if not desktop.is_supported():
+                if background:
+                    return
                 dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR,
                                            buttons=Gtk.ButtonsType.CLOSE,
                                            text=_("Pretty Wallpaper needs the Cinnamon desktop."))
                 dialog.run()
                 dialog.destroy()
                 return
-            window = Window(self)
-        window.closing = False
+            self._window = window = Window(self)
+            window.connect("destroy", self._on_destroy)
+            if background:
+                window.background = True
+                if not window.slideshow.folder:
+                    window.destroy()
+                return
+        window.closing = window.background = False
         window.present()
+
+    def _on_destroy(self, _window):
+        self._window = None
 
 
 def main():
@@ -564,4 +688,4 @@ def main():
     if data.is_dir():  # started from the project: the icon may not be installed
         Gtk.IconTheme.get_default().append_search_path(str(data))
     signal.signal(signal.SIGINT, signal.SIG_DFL)
-    return App().run(sys.argv)
+    return App(background=OPTION in sys.argv[1:]).run(sys.argv[:1])

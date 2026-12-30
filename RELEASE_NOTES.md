@@ -6,6 +6,9 @@
 
 - **Random image:** a button below the thumbnails, or Ctrl + R, sets a random image from the open
   folder or from your favorites. No image is repeated until all of them have been shown.
+- **Slideshow:** changes the wallpaper automatically, with random images from a folder or from your
+  favorites. The interval is between one minute and one day. The slideshow continues after you close the
+  window and after the next login, or until you log out if "Only until restart" is switched on.
 - **Show in folder:** point at an image in your favorites and click the folder symbol. The folder opens
   in the tree and the image is selected, without changing the wallpaper.
 

@@ -14,6 +14,8 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
   folder tree. Point at a favorite image and click the folder symbol to find it in its folder.
 - **Random image** from the open folder or from your favorites. No image is repeated until all of
   them have been shown.
+- **Slideshow** with random images from a folder or from your favorites, every minute up to once a day.
+  It continues after you close the window, and after the next login.
 - **Back** to the previous wallpaper, even if it was not set with this app. Another click returns.
 - **Save permanently:** keeps a copy of the finished wallpaper in your pictures folder. Otherwise
   only the current one is kept.
@@ -85,7 +87,7 @@ the menu would still start the old copy.
 
 Uninstalling never deletes your favorites and settings, not even with `sudo apt purge`. They are still
 there if you install the app again. To delete them as well, first choose another wallpaper in the system
-settings, because the current one is deleted too. Then run:
+settings, because the current one is deleted too. This also ends the slideshow. Then run:
 
 ```
 rm -r ~/.config/pretty-wallpaper ~/.local/share/pretty-wallpaper
@@ -95,6 +97,8 @@ Your original images and the wallpapers that you have saved permanently are not 
 
 ## Good to know
 
+- While the slideshow is running, the app stays active without a window. Open it again to stop the
+  slideshow. It also ends if the wallpaper is changed by another program.
 - With several monitors, all of them show the same wallpaper. It is made for the primary monitor.
 - Setting a wallpaper turns off the slideshow of Cinnamon, which would replace it otherwise.
 - "Only until restart" also forgets the previous image and the last folder. Thumbnails stay in the cache
@@ -125,6 +129,7 @@ The tests use an invisible display and their own profile, so your wallpaper stay
 | `pretty_wallpaper/imaging.py` | Creates the wallpaper, without any GUI |
 | `pretty_wallpaper/desktop.py` | Everything that depends on Cinnamon |
 | `pretty_wallpaper/app.py`, `grid.py`, `sidebar.py`, `panel.py`, `help.py` | Window, thumbnails, folder tree, options, help |
+| `pretty_wallpaper/slideshow.py` | Slideshow and its start at the next login |
 
 ## How it was made
 

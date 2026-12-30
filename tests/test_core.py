@@ -225,6 +225,42 @@ class Random(unittest.TestCase):
         self.assertIsNone(shuffle.pick(""))
 
 
+class SlideshowTiming(unittest.TestCase):
+    def test_due(self):
+        from pretty_wallpaper import slideshow
+        config = {"slideshow": "", "slideshow_interval": 5, "slideshow_changed": 0}
+        due = []
+        show = slideshow.Slideshow(config, lambda: due.append(1))
+        show.start("/x")
+        self.assertEqual((show.folder, len(due)), ("/x", 1))
+        with mock.patch.object(slideshow.time, "time") as clock:
+            for now, action, expected in (
+                    (1000, show.restart_interval, 0), (1299, None, 0), (1300, None, 1),
+                    (1300, show.retry_later, 0), (1359, None, 0), (1360, None, 1),
+                    (9999, show.restart_interval, 0),
+                    (500, None, 0), (799, None, 0), (800, None, 1)):    # the clock has been set back
+                clock.return_value = now
+                due.clear()
+                if action:
+                    action()
+                show._check()
+                self.assertEqual(len(due), expected, now)
+        show.stop()
+        self.assertEqual((show.folder, show._timer), ("", 0))
+
+    def test_desktop_entry_values(self):
+        from gi.repository import GLib
+
+        from pretty_wallpaper.temporary import escape, quote
+        path = '/a b/$x`"%\\y'
+        entry = GLib.KeyFile()
+        text = f"[Desktop Entry]\nExec={quote(path)} --x\nTryExec={escape(path)}\n"
+        entry.load_from_data(text, len(text.encode()), 0)
+        command = entry.get_string("Desktop Entry", "Exec").replace("%%", "%")
+        self.assertEqual(GLib.shell_parse_argv(command)[1], [path, "--x"])
+        self.assertEqual(entry.get_string("Desktop Entry", "TryExec"), path)
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -311,6 +347,21 @@ class Files(unittest.TestCase):
         again.save()
         self.assertNotIn("secret", file.read_text())
         self.assertEqual(Config(file, session)["previous"], standard)
+
+    def test_config_slideshow(self):
+        file, session = self.folder / "settings.json", self.folder / "run" / "session.json"
+        config = Config(file, session)
+        config["slideshow"], config["slideshow_interval"] = "/public", 5
+        config.set_temporary(True)
+        config["slideshow"] = "/secret"
+        config.save()
+        self.assertNotIn("secret", file.read_text())
+        self.assertEqual(Config(file, session)["slideshow"], "/secret")
+        session.unlink()                    # computer restarted: the slideshow has ended
+        after = Config(file, session)
+        self.assertEqual((after["slideshow"], after["slideshow_interval"]), ("", 5))
+        file.write_text('{"slideshow_interval": 7}')
+        self.assertEqual(Config(file, session)["slideshow_interval"], 30)
 
     def test_find_images_skips_missing_files(self):
         for name in ("b.png", "a.png"):

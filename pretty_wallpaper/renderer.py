@@ -1,4 +1,5 @@
 """Create wallpaper files in the background. Only the newest request counts."""
+import ctypes
 import math
 import shutil
 import threading
@@ -32,6 +33,14 @@ class WallpaperRenderer:
         with self._condition:
             self._number += 1
             self._pending = None
+
+    def free_memory(self):
+        """Forget the last image, and return the memory to the system: large images need a lot."""
+        self._loaded = (None, None)
+        try:
+            ctypes.CDLL(None).malloc_trim(0)
+        except (AttributeError, OSError):
+            pass  # only available in glibc
 
     def keep_only(self, output=None):
         """Delete all generated wallpapers except `output`."""
@@ -73,14 +82,15 @@ class WallpaperRenderer:
 
     def _render(self, folder, source, options, margins):
         key = (source, Path(source).stat().st_mtime_ns)
-        if self._loaded[0] != key:
-            self._loaded = (None, None)  # free the old image first
-            self._loaded = (key, imaging.load_image(source))
+        loaded = self._loaded
+        if loaded[0] != key:
+            self._loaded = loaded = (None, None)  # free the old image first
+            self._loaded = loaded = (key, imaging.load_image(source))
         width, height = size = desktop.primary_screen_size()
         # Round up, but not because of tiny floating point errors.
         pixels = [math.ceil(margin * length - 0.01)
                   for margin, length in zip(margins, (width, height, width, height))]
-        result = imaging.compose(self._loaded[1], size, options, pixels)
+        result = imaging.compose(loaded[1], size, options, pixels)
         output = self._new_file(folder)
         try:
             result.save(output, compress_level=1)

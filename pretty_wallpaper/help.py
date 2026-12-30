@@ -30,6 +30,10 @@ def _content():
     yield _("Random image"), _(
         "Sets a random image from the open folder or from your favorites. No image is repeated until "
         "all of them have been shown."), ()
+    yield _("Slideshow"), _(
+        "Changes the wallpaper automatically, with random images from the open folder or from your "
+        "favorites. It continues after you close the window. To stop it, open the app again. It also "
+        "ends if the wallpaper is changed by another program."), ()
     yield _("Back"), _(
         "Switches between the current and the previous wallpaper, even if the previous one was not "
         "set with this app."), ()
