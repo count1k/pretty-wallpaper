@@ -7,7 +7,7 @@ xgettext --from-code=UTF-8 --language=Python --keyword=_ --keyword=ngettext:1,2 
     -o po/pretty-wallpaper.pot pretty_wallpaper/*.py
 sed -i 's/charset=CHARSET/charset=UTF-8/' po/pretty-wallpaper.pot
 for po in po/*.po; do
-    msgmerge --quiet --update --backup=none "$po" po/pretty-wallpaper.pot
+    msgmerge --quiet --no-fuzzy-matching --update --backup=none "$po" po/pretty-wallpaper.pot
     msgattrib --no-obsolete -o "$po" "$po"
     target="locale/$(basename "$po" .po)/LC_MESSAGES"
     mkdir -p "$target"

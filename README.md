@@ -17,6 +17,7 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
   only the current one is kept.
 - **Only until restart:** wallpapers are only kept in memory, and the previous wallpaper is back at
   the next login. Click its small preview to restore it immediately.
+- **Help** in the app: press F1, or use the menu at the bottom right.
 - Your original images are never changed.
 
 ### Image options
@@ -45,6 +46,7 @@ All options apply immediately to the current wallpaper, if it was set with this 
 | Ctrl + S | Save the wallpaper permanently |
 | Ctrl + Plus / Minus, Ctrl + mouse wheel | Thumbnail size |
 | F5 | Reload the folder |
+| F1 | Help |
 
 ## Installation
 
@@ -66,12 +68,16 @@ update. `./install.sh --remove` uninstalls the app and keeps your settings.
 - Setting a wallpaper turns off the slideshow of Cinnamon, which would replace it otherwise.
 - "Only until restart" also forgets the previous image and the last folder. Thumbnails stay in the cache
   that is shared with Nemo, and favorites and saved wallpapers are kept.
-- The app is available in English and German.
+- The app is available in English, Chinese (simplified), Dutch, French, German, Italian, Japanese,
+  Polish, Portuguese (Brazil), Russian, Spanish, Turkish and Ukrainian. Except for English and German,
+  the translations were created with AI and have not been checked by native speakers.
+  Corrections in `po/` are welcome.
 
 ## Development
 
 `./pretty-wallpaper` starts the app from the project folder. Run `po/update.sh` once to get the
-translations there, and again after changing texts.
+translations there, and again after changing texts. To add a language, create `po/<code>.po` and add
+`Comment` and `Keywords` to the `.desktop` file in `data/`.
 
 ```
 sudo apt install python3-pytest xvfb
@@ -84,7 +90,12 @@ The tests use an invisible display and their own profile, so your wallpaper stay
 |---|---|
 | `pretty_wallpaper/imaging.py` | Creates the wallpaper, without any GUI |
 | `pretty_wallpaper/desktop.py` | Everything that depends on Cinnamon |
-| `pretty_wallpaper/app.py`, `grid.py`, `sidebar.py`, `panel.py` | Window, thumbnails, folder tree, options |
+| `pretty_wallpaper/app.py`, `grid.py`, `sidebar.py`, `panel.py`, `help.py` | Window, thumbnails, folder tree, options, help |
+
+## How it was made
+
+This app was created by vibe coding: the ideas, decisions and everyday testing are by Count1k, the
+code, tests and texts were written by AI (Claude, with Claude Code).
 
 ## Credits
 

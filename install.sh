@@ -1,6 +1,6 @@
 #!/bin/bash
-# Installiert die App für den aktuellen Benutzer. "./install.sh --remove" entfernt sie.
-# Kopie statt Link, weil das NAS mit dem Projekt nicht immer da ist.
+# Installs the app for the current user. "./install.sh --remove" uninstalls it.
+# Copies instead of links: the project may be on a network drive that is not always available.
 set -euo pipefail
 src="$(cd "$(dirname "$0")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -12,14 +12,14 @@ icon="$data/icons/hicolor/scalable/apps/$id.svg"
 if [[ "${1:-}" == "--remove" ]]; then
     rm -rf "$app"
     rm -f "$desktop" "$icon"
-    echo "Entfernt. Einstellungen und das aktuelle Hintergrundbild bleiben erhalten."
+    echo "Removed. Your settings and the current wallpaper are kept."
     exit
 fi
 
 if ! /usr/bin/python3 -c "
 import PIL, numpy, cairo, gi
 gi.require_version('Gtk', '3.0'); gi.require_version('GnomeDesktop', '3.0')" 2>/dev/null || ! command -v msgfmt >/dev/null; then
-    echo "Es fehlen Pakete: sudo apt install python3-pil python3-numpy python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gnomedesktop-3.0 gettext" >&2
+    echo "Packages are missing: sudo apt install python3-pil python3-numpy python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gnomedesktop-3.0 gettext" >&2
     exit 1
 fi
 rm -rf "$app"
@@ -35,4 +35,4 @@ install -D -m 644 "$src/data/$id.svg" "$icon"
 mkdir -p "$(dirname "$desktop")"
 sed "s|^Exec=.*|Exec=\"$app/pretty-wallpaper\"|" "$src/data/$id.desktop" > "$desktop"
 gtk-update-icon-cache -q -t "$data/icons/hicolor" 2>/dev/null || true
-echo "Installiert. Im Startmenü: Pretty Wallpaper"
+echo "Installed. You can find Pretty Wallpaper in the menu."

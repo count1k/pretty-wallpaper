@@ -2,3 +2,5 @@ __pycache__/
 .pytest_cache/
 # Erzeugt von po/update.sh
 /locale/
+# Local project notes
+/CLAUDE.md

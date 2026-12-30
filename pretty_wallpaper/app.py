@@ -9,6 +9,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from . import APP_ID, desktop, favorites, files, temporary
 from .config import WALLPAPER_DIR, Config
 from .grid import MAX_SIZE, MIN_SIZE, SIZE_STEP, ImageGrid
+from .help import HelpWindow, about_dialog
 from .i18n import _, ngettext
 from .imaging import Options
 from .panel import Panel
@@ -28,6 +29,7 @@ class Window(Gtk.ApplicationWindow):
         self._requested = None      # image that is being turned into a wallpaper
         self._renderer = WallpaperRenderer((WALLPAPER_DIR, temporary.TEMPORARY_DIR),
                                            self._on_wallpaper_ready, self._on_wallpaper_error)
+        self._help = None
         self._saved = None          # generated file that has been saved permanently
         self._build()
 
@@ -110,9 +112,31 @@ class Window(Gtk.ApplicationWindow):
         self.size.connect("value-changed", self._on_size_changed)
         self.size.set_value(self.config["thumbnail_size"])
         self.grid.set_size(int(self.size.get_value()))
+        menu = Gtk.Menu()
+        for text, action in ((_("Help"), self.show_help), (_("About"), self.show_about)):
+            item = Gtk.MenuItem(label=text)
+            item.connect("activate", lambda _item, action=action: action())
+            menu.append(item)
+        menu.show_all()
+        button = Gtk.MenuButton(popup=menu, direction=Gtk.ArrowType.UP, relief=Gtk.ReliefStyle.NONE,
+                                image=Gtk.Image(icon_name="open-menu-symbolic"),
+                                tooltip_text=_("Help") + " (F1)")
+        bar.pack_end(button, False, False, 0)
         bar.pack_end(self.size, False, False, 0)
         bar.pack_end(Gtk.Image(icon_name="image-x-generic-symbolic"), False, False, 0)
         return bar
+
+    def show_help(self):
+        if not self._help:
+            self._help = HelpWindow(self)
+            self._help.connect("destroy", self._on_help_closed)
+        self._help.present()
+
+    def _on_help_closed(self, _window):
+        self._help = None
+
+    def show_about(self):
+        about_dialog(self).present()
 
     # --- Folder --------------------------------------------------------------
 
@@ -386,6 +410,9 @@ class Window(Gtk.ApplicationWindow):
         self.size.set_value(self.config["thumbnail_size"] + steps * SIZE_STEP)
 
     def _on_key_press(self, _window, event):
+        if event.keyval == Gdk.KEY_F1:
+            self.show_help()
+            return Gdk.EVENT_STOP
         if event.keyval == Gdk.KEY_F5:
             self.open_folder(self._folder)
             return Gdk.EVENT_STOP
@@ -440,5 +467,8 @@ class App(Gtk.Application):
 def main():
     GLib.set_prgname(APP_ID)  # lets the panel match the window to its menu entry
     GLib.set_application_name("Pretty Wallpaper")
+    data = Path(__file__).resolve().parent.parent / "data"
+    if data.is_dir():  # started from the project: the icon may not be installed
+        Gtk.IconTheme.get_default().append_search_path(str(data))
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     return App().run(sys.argv)

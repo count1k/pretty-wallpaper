@@ -2,6 +2,7 @@
 APP_ID = "io.github.count1k.PrettyWallpaper"
 NAME = "pretty-wallpaper"   # directories, gettext domain
 VERSION = "0.1"
+WEBSITE = "https://github.com/count1k/pretty-wallpaper"
 
 import gi
 

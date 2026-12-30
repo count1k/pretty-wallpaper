@@ -1,8 +1,11 @@
 """Run with: python3 -m unittest discover tests   (or pytest)"""
+import gettext
 import importlib.util
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -245,6 +248,42 @@ class Files(unittest.TestCase):
         config.save()
         self.assertEqual(Config(file)["folder"], os.fsdecode(b"/bad\xff"))
         self.assertNotIn("other", json.loads(file.read_text()))
+
+
+@unittest.skipUnless(shutil.which("msgfmt") and shutil.which("xgettext"), "gettext is missing")
+class Translations(unittest.TestCase):
+    def test_complete_and_consistent(self):
+        """Every language has every text, with the same placeholders and mnemonics."""
+        sources = sorted(str(file) for file in (ROOT / "pretty_wallpaper").glob("*.py"))
+        template = subprocess.run(
+            ["xgettext", "--from-code=UTF-8", "--language=Python", "--keyword=_", "--keyword=ngettext:1,2",
+             "-o", "-", *sources], check=True, capture_output=True).stdout
+        with tempfile.TemporaryDirectory() as name:
+            catalog = Path(name) / "messages.mo"
+
+            def read(po):
+                subprocess.run(["msgfmt", "--check", "-o", str(catalog), "-"], input=po, check=True)
+                with catalog.open("rb") as file:
+                    texts = gettext.GNUTranslations(file)._catalog
+                return {key: text for key, text in texts.items() if key}
+
+            # Fills in the original texts, because empty translations are left out.
+            template = template.replace(b"CHARSET", b"UTF-8").replace(
+                b"nplurals=INTEGER; plural=EXPRESSION", b"nplurals=2; plural=(n != 1)")
+            english = subprocess.run(["msgen", "-"], input=template,
+                                     check=True, capture_output=True).stdout
+            wanted = {key[0] if isinstance(key, tuple) else key for key in read(english)}
+            desktop_file = next((ROOT / "data").glob("*.desktop")).read_text("utf-8")
+            languages = sorted((ROOT / "po").glob("*.po"))
+            self.assertGreaterEqual(len(languages), 12)
+            for file in languages:
+                texts = read(file.read_bytes())
+                self.assertEqual({key[0] if isinstance(key, tuple) else key for key in texts}, wanted, file)
+                for key, text in texts.items():
+                    original = key[0] if isinstance(key, tuple) else key
+                    for mark in ("{}", "_"):
+                        self.assertEqual(text.count(mark), original.count(mark), (file.name, text))
+                self.assertIn(f"Comment[{file.stem}]=", desktop_file)
 
 
 if __name__ == "__main__":

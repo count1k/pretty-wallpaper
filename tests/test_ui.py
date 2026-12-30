@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 BUS = """<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default">
 <allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>"""
 
@@ -220,6 +221,75 @@ def child_favorite_folders():
     print(json.dumps(results))
 
 
+def child_help():
+    """Open the help window with F1, twice, and close it with Escape. Then open the About dialog."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from pretty_wallpaper import app
+    from gi.repository import Gdk, GLib, Gtk  # after the package, which chooses the versions
+    application = app.App()
+    results = []
+
+    def press(window, key):
+        event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        event.window, event.key.keyval, event.key.send_event = window.get_window(), key, True
+        window.emit("key-press-event", event)
+
+    def steps(window):
+        press(window, Gdk.KEY_F1)
+        first = window._help
+        yield
+        press(window, Gdk.KEY_F1)
+        results.append(first.get_visible() and window._help is first)
+        press(first, Gdk.KEY_Escape)
+        yield
+        results.append(window._help is None)
+        window.show_about()
+        yield
+        dialog, = (item for item in Gtk.Window.list_toplevels() if isinstance(item, Gtk.AboutDialog))
+        results.append([dialog.get_version(), dialog.get_website()])
+        dialog.response(Gtk.ResponseType.DELETE_EVENT)
+        yield
+        window.close()
+
+    running = []
+
+    def step():
+        window = application.get_active_window()
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(500, step)
+    application.run([])
+    print(json.dumps(results))
+
+
+def child_languages():
+    """Report the width of the right column and of the help window in every language."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    import gettext
+    import io
+
+    from gi.repository import Gtk
+
+    from pretty_wallpaper import help, panel
+    from pretty_wallpaper.config import Config
+    results = {}
+    for file in sorted((ROOT / "po").glob("*.po")):
+        compiled = subprocess.run(["msgfmt", "-o", "-", str(file)], check=True, capture_output=True).stdout
+        panel._ = help._ = gettext.GNUTranslations(io.BytesIO(compiled)).gettext
+        window = Gtk.Window()
+        window.add(panel.Panel(Config()))
+        window.get_child().show_all()
+        window.get_child().show_after_restart("file:///x.png", "x.png")
+        help_window = help.HelpWindow(window)
+        results[file.stem] = (window.get_child().get_preferred_width()[0],
+                              help_window.get_child().get_preferred_width()[0])
+    print(json.dumps(results))
+
+
 @unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("dbus-run-session"), "xvfb is missing")
 class Ui(unittest.TestCase):
     @contextlib.contextmanager
@@ -331,6 +401,20 @@ class Ui(unittest.TestCase):
             stored = (profile / "config/pretty-wallpaper/favorite-folders.json").read_text()
             self.assertEqual(json.loads(stored), [f"{profile}/tree/b/Trip"])
 
+    def test_help_and_about(self):
+        from pretty_wallpaper import VERSION, WEBSITE
+        with self.run_child("child_help") as (_profile, results):
+            self.assertEqual(results, [True, True, [VERSION, WEBSITE]])
+
+    @unittest.skipUnless(shutil.which("msgfmt"), "gettext is missing")
+    def test_all_languages_fit(self):
+        """A long text would make the right column wider."""
+        with self.run_child("child_languages") as (_profile, results):
+            self.assertGreaterEqual(len(results), 12)
+            for language, (panel, help_window) in results.items():
+                self.assertLessEqual(panel, 290, language)  # 280 in English
+                self.assertLessEqual(help_window, 620, language)
+
     def test_choose_and_switch(self):
         from PIL import Image
         with self.run_child("child") as (profile, (_started, first, last)):
@@ -353,6 +437,10 @@ if __name__ == "__main__":
         child_back()
     elif sys.argv[1:2] == ["child_favorite_folders"]:
         child_favorite_folders()
+    elif sys.argv[1:2] == ["child_help"]:
+        child_help()
+    elif sys.argv[1:2] == ["child_languages"]:
+        child_languages()
     elif sys.argv[1:2] == ["child_temporary"]:
         child_temporary()
     else:
