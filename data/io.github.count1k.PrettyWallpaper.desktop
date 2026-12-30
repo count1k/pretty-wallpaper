@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pretty Wallpaper
+Comment=Browse your images and set them as pretty wallpapers
+Comment[de]=Bilder durchsuchen und als schönes Hintergrundbild festlegen
+Exec=pretty-wallpaper
+Icon=io.github.count1k.PrettyWallpaper
+Categories=GTK;Utility;
+Keywords=wallpaper;background;desktop;
+Keywords[de]=Hintergrund;Hintergrundbild;Wallpaper;Schreibtisch;
+StartupNotify=true

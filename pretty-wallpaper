@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Start Pretty Wallpaper."""
+import sys
+
+from pretty_wallpaper.app import main
+
+sys.exit(main())

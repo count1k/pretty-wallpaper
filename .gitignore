@@ -1,0 +1,4 @@
+__pycache__/
+.pytest_cache/
+# Erzeugt von po/update.sh
+/locale/

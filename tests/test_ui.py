@@ -1,0 +1,155 @@
+"""Runs the real window on an invisible display, with its own profile: the desktop is not touched."""
+import contextlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUS = """<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default">
+<allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>"""
+
+
+def child():
+    """Inside the test session: choose an image, switch both options off, close the window."""
+    signal.alarm(20)  # ends a hanging run, xvfb-run then cleans up
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import GLib
+
+    from pretty_wallpaper import app, desktop
+    desktop.panel_margins = lambda: (0, 0, 0, 0.1)  # there is no panel on the test display
+    application = app.App()
+    results = []
+
+    def step():
+        window = application.get_active_window()
+        done = window and window.grid.images and not window._requested
+        if done and not results:
+            results.append("started")
+            window.choose(window.grid.images[0].path)
+        elif done and len(results) == 1:
+            results.append(desktop.current_wallpaper_uri())
+            window.switches["blur"].set_active(False)
+            window.switches["shadow"].set_active(False)
+        elif done:
+            results.append(desktop.current_wallpaper_uri())
+            window.close()
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    GLib.timeout_add(100, step)
+    application.run([])
+    print(json.dumps(results))
+
+
+def child_back():
+    """Foreign wallpaper, image 0, other option, image 1. Then go back twice."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import GLib
+
+    from pretty_wallpaper import app, desktop
+    before = {"uri": Path(sys.argv[2]).as_uri(), "options": "centered", "slideshow": True}
+    desktop.restore(before)
+    application = app.App()
+    results = []
+
+    def state():
+        window = application.get_active_window()
+        return [os.path.basename(window.config["source"]), desktop.snapshot() == before,
+                window.back_button.get_sensitive(), len(window.config["history"])]
+
+    def steps(window):
+        yield
+        for action in (lambda: window.choose(window.grid.images[0].path),
+                       lambda: window.switches["shadow"].set_active(False),
+                       lambda: window.choose(window.grid.images[1].path),
+                       window.go_back, window.go_back):
+            action()
+            yield
+            results.append(state())
+        # Back while the new image is still being created: nothing changes.
+        window.choose(window.grid.images[0].path)
+        window.go_back()
+        yield
+        results.append(state())
+        window.close()
+
+    running = []
+
+    def step():
+        window = application.get_active_window()
+        if not window or not window.grid.images or window._requested:
+            return GLib.SOURCE_CONTINUE
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(50, step)
+    application.run([])
+    print(json.dumps(results))
+
+
+@unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("dbus-run-session"), "xvfb is missing")
+class Ui(unittest.TestCase):
+    @contextlib.contextmanager
+    def run_child(self, *arguments):
+        """Yield the profile folder and the result of the child."""
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as name:
+            profile = Path(name)
+            for folder in ("config/pretty-wallpaper", "data", "cache", "run", "images"):
+                (profile / folder).mkdir(parents=True, mode=0o700)
+            Image.new("RGB", (400, 1000), "red").save(profile / "images" / "red.png")
+            Image.new("RGB", (400, 300), "blue").save(profile / "images" / "x.png")
+            (profile / "config/pretty-wallpaper/settings.json").write_text(
+                json.dumps({"folder": str(profile / "images")}))
+            (profile / "bus.conf").write_text(BUS)
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "SESSION_MANAGER")}
+            env.update(XDG_CONFIG_HOME=f"{name}/config", XDG_DATA_HOME=f"{name}/data",
+                       XDG_CACHE_HOME=f"{name}/cache", XDG_RUNTIME_DIR=f"{name}/run",
+                       GSETTINGS_BACKEND="keyfile", GIO_USE_VFS="local")
+            run = subprocess.run(
+                ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", "dbus-run-session",
+                 f"--config-file={profile}/bus.conf", sys.executable, __file__,
+                 *(argument.format(profile=name) for argument in arguments)],
+                env=env, capture_output=True, text=True, timeout=40)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            yield profile, json.loads(run.stdout.splitlines()[-1])
+
+    def test_back(self):
+        with self.run_child("child_back", "{profile}/images/x.png") as (profile, results):
+            # source, foreign wallpaper restored, button active, length of the history
+            self.assertEqual(results, [["red.png", False, True, 1], ["red.png", False, True, 1],
+                                       ["x.png", False, True, 2], ["red.png", False, True, 1],
+                                       ["", True, False, 0], ["", True, False, 0]])
+            self.assertEqual(list((profile / "data/pretty-wallpaper").iterdir()), [])
+
+    def test_choose_and_switch(self):
+        from PIL import Image
+        with self.run_child("child") as (profile, (_started, first, last)):
+            self.assertNotEqual(first, last)
+            files = list((profile / "data/pretty-wallpaper").iterdir())
+            self.assertEqual([file.as_uri() for file in files], [last])  # old one is deleted
+            with Image.open(files[0]) as result:
+                self.assertEqual(result.size, (1280, 800))
+                self.assertEqual(result.getpixel((0, 0)), (0, 0, 0))
+                self.assertEqual(result.getpixel((640, 719)), (255, 0, 0))
+                self.assertEqual(result.getpixel((640, 720)), (0, 0, 0))
+            settings = json.loads((profile / "config/pretty-wallpaper/settings.json").read_text())
+            self.assertEqual((settings["blur"], settings["shadow"]), (False, False))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["child"]:
+        child()
+    elif sys.argv[1:2] == ["child_back"]:
+        child_back()
+    else:
+        unittest.main()

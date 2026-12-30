@@ -1,0 +1,191 @@
+"""Run with: python3 -m unittest discover tests   (or pytest)"""
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from pretty_wallpaper import files, imaging, saving
+from pretty_wallpaper.config import Config
+from pretty_wallpaper.favorites import Favorites
+from pretty_wallpaper.imaging import Options, compose
+
+EXTENSION = ROOT.parent / "wallpaper-shellextension" / "pretty-wallpaper.py"
+SIZE = (640, 360)
+
+
+def sample(size=(900, 1200), mode="RGBA"):
+    noise = np.random.default_rng(1).integers(0, 255, (8, 6, 3), dtype=np.uint8)
+    return Image.fromarray(noise).resize(size, Image.BICUBIC).convert(mode)
+
+
+class Compose(unittest.TestCase):
+    @unittest.skipUnless(EXTENSION.exists(), "Nemo action not available")
+    def test_default_is_identical_to_nemo_action(self):
+        sys.dont_write_bytecode = True
+        spec = importlib.util.spec_from_file_location("nemo_action", EXTENSION)
+        original = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(original)
+        for size in ((900, 1200), (1600, 500), (100, 80)):
+            image = sample(size)
+            self.assertEqual(compose(image, SIZE).tobytes(), original.compose(image, SIZE).tobytes())
+
+    def test_plain_background(self):
+        result = compose(sample(), SIZE, Options(blur=False, shadow=False, color=(10, 200, 30)))
+        self.assertEqual((result.size, result.mode), (SIZE, "RGB"))
+        self.assertEqual(result.getpixel((0, 0)), (10, 200, 30))
+        self.assertEqual(result.getpixel((184, 180)), (10, 200, 30))   # image is 270 px wide
+        self.assertNotEqual(result.getpixel((187, 180)), (10, 200, 30))
+
+    def test_shadow_on_plain_background(self):
+        result = compose(sample(), SIZE, Options(blur=False, shadow=True, color=(200, 200, 200)))
+        self.assertLess(result.getpixel((183, 180))[0], 150)
+        self.assertGreater(result.getpixel((0, 180))[0], 195)
+
+    def test_blur_without_shadow_is_brighter(self):
+        with_shadow = np.asarray(compose(sample(), SIZE), dtype=int)
+        without = np.asarray(compose(sample(), SIZE, Options(shadow=False)), dtype=int)
+        self.assertGreater(without[180, 183].sum(), with_shadow[180, 183].sum())
+
+    def test_small_images_are_not_enlarged(self):
+        result = compose(Image.new("RGBA", (20, 10), "red"), SIZE, Options(False, False))
+        self.assertEqual(int((np.asarray(result)[..., 0] == 255).sum()), 200)
+
+    def test_enlarge_small_images(self):
+        options = Options(blur=False, shadow=False, color=(0, 0, 255), enlarge=True)
+        for size, expected in (((100, 80), (200, 160)), ((400, 100), (640, 160)), ((100, 300), (120, 360)),
+                               ((640, 360), (640, 360)), ((1280, 720), (640, 360))):
+            for alpha in (255, 128):
+                image = Image.new("RGBA", size, (255, 0, 0, alpha))
+                red = np.asarray(compose(image, SIZE, options))[..., 0] > 60
+                self.assertEqual((int(red.any(0).sum()), int(red.any(1).sum())), expected)
+
+    def test_grayscale_includes_the_background(self):
+        for options in (Options(grayscale=True), Options(False, True, (200, 30, 90), grayscale=True)):
+            pixels = np.asarray(compose(sample(), SIZE, options), dtype=int)
+            self.assertEqual(int(np.ptp(pixels, axis=2).max()), 0)
+            self.assertGreater(int(np.ptp(pixels)), 50)
+
+    def test_margins_keep_the_image_clear_but_not_the_background(self):
+        options = Options(blur=False, shadow=False, color=(0, 0, 255))
+        image = Image.new("RGBA", (1600, 900), "red")
+        for margins in ((0, 0, 0, 20), (0, 30, 0, 0), (40, 0, 0, 0), (0, 0, 25, 10)):
+            left, top, right, bottom = margins
+            red = np.asarray(compose(image, SIZE, options, margins))[..., 0] > 0
+            rows, columns = np.flatnonzero(red.any(1)), np.flatnonzero(red.any(0))
+            self.assertGreaterEqual(rows[0], top)
+            self.assertLess(rows[-1], SIZE[1] - bottom)
+            self.assertGreaterEqual(columns[0], left)
+            self.assertLess(columns[-1], SIZE[0] - right)
+            self.assertTrue(len(rows) == SIZE[1] - top - bottom or len(columns) == SIZE[0] - left - right)
+        blurred = compose(image, SIZE, Options(shadow=False), (0, 0, 0, 20))
+        self.assertGreater(blurred.getpixel((320, 355))[0], 250)  # background behind the panel
+
+    def test_margins_do_not_shrink_images_that_fit(self):
+        result = compose(Image.new("RGBA", (100, 340), "red"), SIZE, Options(False, False), (0, 0, 0, 20))
+        self.assertEqual(int((np.asarray(result)[..., 0] == 255).sum()), 100 * 340)
+        self.assertEqual(result.getpixel((320, 339)), (255, 0, 0))
+        self.assertEqual(result.getpixel((320, 340)), (0, 0, 0))
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+
+    def test_list_images(self):
+        for name in ("b10.jpg", "b9.JPG", "ä.png", ".hidden.jpg", "text.txt", "doc.pdf", "x.webp"):
+            (self.folder / name).touch()
+        (self.folder / "folder.jpg").mkdir()
+        (self.folder / "broken.jpg").symlink_to("missing")
+        open(os.fsencode(self.folder) + b"/bad\xff.png", "w").close()
+        names = [image.name for image in files.list_images(str(self.folder))]
+        self.assertEqual(len(names), 5)
+        self.assertLess(names.index("b9.JPG"), names.index("b10.jpg"))
+        self.assertTrue(all(name.encode("utf-8") for name in names))
+
+    def test_list_folders(self):
+        for name in ("b", "a", ".hidden"):
+            (self.folder / name).mkdir()
+        (self.folder / "file").touch()
+        self.assertEqual([name for _path, name in files.list_folders(str(self.folder))], ["a", "b"])
+
+    def test_config_history(self):
+        file = self.folder / "settings.json"
+        good = [{"source": "/a.jpg"}, {"uri": "file:///b.jpg", "options": "zoom", "slideshow": True}]
+        for history, expected in ((good, good), ([{"uri": "x"}], []), (["x"], []), ({}, [])):
+            file.write_text(json.dumps({"history": history}))
+            self.assertEqual(Config(file)["history"], expected)
+        Config(file)["history"].append({"source": "/x"})
+        self.assertEqual(Config(self.folder / "other.json")["history"], [])  # defaults are unchanged
+
+    def test_find_images_skips_missing_files(self):
+        for name in ("b.png", "a.png"):
+            (self.folder / name).touch()
+        paths = [str(self.folder / name) for name in ("b.png", "missing.png", "a.png")]
+        self.assertEqual([image.name for image in files.find_images(paths)], ["a.png", "b.png"])
+
+    def test_dimensions(self):
+        for name in ("a.jpg", "a.png", "a.tif", "a.webp"):
+            for orientation, expected in ((1, (30, 20)), (6, (20, 30))):
+                exif = Image.Exif()
+                exif[274] = orientation
+                file = str(self.folder / name)
+                Image.new("RGB", (30, 20)).save(file, exif=exif)
+                image = files.find_images([file])[0]
+                self.assertEqual(files.dimensions(image), expected, name)
+                self.assertEqual(imaging.load_image(file).size, expected, name)
+        file = self.folder / "a.svg"
+        file.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="10"/>')
+        self.assertEqual(files.dimensions(files.find_images([str(file)])[0]), (40, 10))
+
+    def test_save_copy(self):
+        self.assertEqual(saving.wallpaper_dir(self.folder), self.folder / "Wallpaper")
+        (self.folder / "wallpapers").mkdir()
+        folder = saving.wallpaper_dir(self.folder)
+        self.assertEqual(folder.name, "wallpapers")
+        saved = [saving.save_copy(io.BytesIO(b"data"), "ä" * 200, folder) for _ in range(3)]
+        self.assertEqual(len(set(saved)), 3)
+        self.assertTrue(all(file.read_bytes() == b"data" for file in saved))
+
+        class Broken(io.BytesIO):
+            def read(self, *_args):
+                raise OSError("disk error")
+        with self.assertRaises(OSError):
+            saving.save_copy(Broken(), "x", folder)
+        self.assertEqual(len(list(folder.iterdir())), 3)
+
+    def test_favorites(self):
+        file = self.folder / "sub" / "favorites.json"
+        favorites = Favorites(file)
+        for path in ("/b", "/a", os.fsdecode(b"/bad\xff"), "/b"):
+            favorites.toggle(path)
+        self.assertEqual(list(Favorites(file)), ["/a", os.fsdecode(b"/bad\xff")])
+        file.write_text("{broken")
+        self.assertEqual(len(Favorites(file)), 0)
+        self.assertEqual(file.with_suffix(".broken").read_text(), "{broken")
+
+    def test_config_survives_broken_files(self):
+        file = self.folder / "settings.json"
+        for text in ("", "[]", '{"blur": "yes", "color": [1], "window": ["a", "b"], "other": 1}'):
+            file.write_text(text)
+            config = Config(file)
+            self.assertIs(config["blur"], True)
+            self.assertEqual((config["color"], config["window"]), ([0, 0, 0], [1100, 720]))
+        config["folder"] = os.fsdecode(b"/bad\xff")
+        config.save()
+        self.assertEqual(Config(file)["folder"], os.fsdecode(b"/bad\xff"))
+        self.assertNotIn("other", json.loads(file.read_text()))
+
+
+if __name__ == "__main__":
+    unittest.main()

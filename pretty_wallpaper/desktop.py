@@ -1,0 +1,78 @@
+"""Everything that depends on the desktop (Cinnamon, X11)."""
+import re
+import subprocess
+
+from gi.repository import Gdk, Gio
+
+SCHEMA = "org.cinnamon.desktop.background"
+
+
+def is_supported():
+    # Gio.Settings would abort the whole process if the schema were missing.
+    source = Gio.SettingsSchemaSource.get_default()
+    return source is not None and source.lookup(SCHEMA, True) is not None
+
+
+def primary_screen_size():
+    out = subprocess.run(["xrandr", "--query"], capture_output=True, text=True, check=True).stdout
+    geometry = r"(\d+)x(\d+)\+\d+\+\d+"
+    match = (re.search(rf"^\S+ connected primary {geometry}", out, re.M)
+             or re.search(rf"^\S+ connected {geometry}", out, re.M))
+    if not match:
+        raise RuntimeError("xrandr: no active screen found")
+    return int(match[1]), int(match[2])
+
+
+def panel_margins():
+    """Space taken by panels on the main screen: left, top, right, bottom, as fractions of its size.
+
+    Cinnamon reserves no space for panels that hide automatically. Main thread only.
+    """
+    display = Gdk.Display.get_default()
+    monitor = display.get_primary_monitor() or display.get_monitor(0)
+    if not monitor:
+        return 0, 0, 0, 0
+    screen, free = monitor.get_geometry(), monitor.get_workarea()
+    margins = ((free.x - screen.x) / screen.width,
+               (free.y - screen.y) / screen.height,
+               (screen.x + screen.width - free.x - free.width) / screen.width,
+               (screen.y + screen.height - free.y - free.height) / screen.height)
+    # Nonsense values, e.g. while screens are being reconfigured, must not break the image.
+    return margins if all(0 <= margin < 0.4 for margin in margins) else (0, 0, 0, 0)
+
+
+def current_wallpaper_uri():
+    return Gio.Settings.new(SCHEMA).get_string("picture-uri")
+
+
+def watch_wallpaper(callback):
+    """Call `callback()` whenever any program changes the wallpaper. Keep the returned object."""
+    settings = Gio.Settings.new(SCHEMA)
+    settings.connect("changed::picture-uri", lambda *_args: callback())
+    settings.get_string("picture-uri")  # changes are only reported after the first reading
+    return settings
+
+
+def set_wallpaper(path):
+    # A running slideshow would replace the new wallpaper.
+    restore({"uri": path.as_uri(), "options": "zoom", "slideshow": False})
+
+
+def snapshot():
+    """Return the current wallpaper settings, for restore()."""
+    settings = Gio.Settings.new(SCHEMA)
+    return {"uri": settings.get_string("picture-uri"),
+            "options": settings.get_string("picture-options"),
+            "slideshow": Gio.Settings.new(f"{SCHEMA}.slideshow").get_boolean("slideshow-enabled")}
+
+
+def restore(state):
+    slideshow = Gio.Settings.new(f"{SCHEMA}.slideshow")
+    if not state["slideshow"]:
+        slideshow.set_boolean("slideshow-enabled", False)
+    settings = Gio.Settings.new(SCHEMA)
+    settings.set_string("picture-options", state["options"])
+    settings.set_string("picture-uri", state["uri"])
+    if state["slideshow"]:
+        slideshow.set_boolean("slideshow-enabled", True)
+    Gio.Settings.sync()
