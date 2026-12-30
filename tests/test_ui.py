@@ -140,10 +140,90 @@ def child_temporary():
     print(json.dumps(results))
 
 
+def child_favorite_folders():
+    """Click on hearts in the folder tree. Report the rows below the favorites and what is open."""
+    signal.alarm(20)
+    sys.path.insert(0, str(ROOT))
+    from gi.repository import Gdk, GLib
+
+    from pretty_wallpaper import app, sidebar
+    base = sys.argv[2]
+    names = {"images": "a/Trip", "sub": "a/Trip/Sub", "other": "b/Trip"}
+    paths = {key: f"{base}/{name}" for key, name in names.items()}
+    sidebar._roots = lambda: [(path, os.path.basename(path), "folder") for path in
+                              (f"{base}/a", f"{base}/b")]
+    application = app.App()
+    results = []
+    clock = [1000]
+
+    def press(tree, row, from_right, delay=1000):
+        """Send a click to a row. Return True if the tree has not passed it on."""
+        area = tree.get_cell_area(row.path, tree._heart_column)
+        clock[0] += delay
+        event = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        event.button.button, event.button.time = 1, clock[0]
+        event.button.x, event.button.y = area.x + area.width - from_right, area.y + 5
+        return tree._on_button_press(tree, event.button)
+
+    def find(rows, path):
+        for row in rows:
+            if row[0] == path:
+                return row
+            found = find(row.iterchildren(), path)
+            if found:
+                return found
+        return None
+
+    def steps(window):
+        tree = window.sidebar
+        store = tree.get_model()
+
+        def report(*more):
+            selected = tree.get_selection().get_selected()[1]
+            results.append([[row[1] for row in store[0].iterchildren()],
+                            str(store.get_path(selected)) if selected else None,
+                            window._folder == paths["images"], *more])
+        for row in list(store)[1:]:
+            tree.expand_row(row.path, False)
+        yield
+        report()
+        roots = list(store)[1:]
+        trip = find(roots, paths["images"])
+        text, heart = press(tree, trip, 60), press(tree, trip, 20)
+        double = press(tree, find(roots, paths["other"]), 20, 100)  # ignored: too fast
+        yield
+        report(text, heart, double, tree.row_expanded(store[0].path))
+        press(tree, find(list(store)[1:], paths["other"]), 20)
+        yield
+        report()
+        tree.get_selection().select_path("0:0")     # open the first favorite, then remove it
+        yield
+        report()
+        press(tree, store["0:0"], 20)
+        yield
+        report()
+        window.close()
+
+    running, ticks = [], [0]
+
+    def step():
+        window = application.get_active_window()
+        ticks[0] += 1
+        if not window or not window.grid.images or ticks[0] % 3:
+            return GLib.SOURCE_CONTINUE
+        if not running:
+            running.append(steps(window))
+        return next(running[0], "end") != "end"
+
+    GLib.timeout_add(100, step)
+    application.run([])
+    print(json.dumps(results))
+
+
 @unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("dbus-run-session"), "xvfb is missing")
 class Ui(unittest.TestCase):
     @contextlib.contextmanager
-    def run_child(self, *arguments):
+    def run_child(self, *arguments, more_files=None):
         """Yield the profile folder and the result of the child."""
         from PIL import Image
         with tempfile.TemporaryDirectory() as name:
@@ -154,6 +234,9 @@ class Ui(unittest.TestCase):
             Image.new("RGB", (400, 300), "blue").save(profile / "images" / "x.png")
             (profile / "config/pretty-wallpaper/settings.json").write_text(
                 json.dumps({"folder": str(profile / "images")}))
+            for path, content in (more_files or {}).items():
+                (profile / path).parent.mkdir(parents=True, exist_ok=True)
+                (profile / path).write_bytes(content(profile))
             (profile / "bus.conf").write_text(BUS)
             env = {k: v for k, v in os.environ.items()
                    if k not in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "SESSION_MANAGER")}
@@ -232,6 +315,22 @@ class Ui(unittest.TestCase):
             self.assertEqual(list((profile / "config/autostart").iterdir()), [])
             self.assertEqual(list((profile / "run/pretty-wallpaper").iterdir()), [])
 
+    def test_favorite_folders(self):
+        def image(profile):
+            return (profile / "images/x.png").read_bytes()
+        more = {"tree/a/Trip/x.png": image, "tree/a/Trip/Sub/x.png": image, "tree/b/Trip/x.png": image,
+                "config/pretty-wallpaper/settings.json":
+                    lambda profile: json.dumps({"folder": f"{profile}/tree/a/Trip"}).encode()}
+        with self.run_child("child_favorite_folders", "{profile}/tree", more_files=more) as (profile, results):
+            start, first, second, opened, removed = results
+            self.assertEqual(start, [[], "1:0", True])
+            self.assertEqual(first, [["Trip"], "1:0", True, False, True, True, True])
+            self.assertEqual(second, [["Trip (a)", "Trip (b)"], "1:0", True])
+            self.assertEqual(opened, [["Trip (a)", "Trip (b)"], "0:0", True])
+            self.assertEqual(removed, [["Trip"], "1:0", True])  # still open, selected in the tree
+            stored = (profile / "config/pretty-wallpaper/favorite-folders.json").read_text()
+            self.assertEqual(json.loads(stored), [f"{profile}/tree/b/Trip"])
+
     def test_choose_and_switch(self):
         from PIL import Image
         with self.run_child("child") as (profile, (_started, first, last)):
@@ -252,6 +351,8 @@ if __name__ == "__main__":
         child()
     elif sys.argv[1:2] == ["child_back"]:
         child_back()
+    elif sys.argv[1:2] == ["child_favorite_folders"]:
+        child_favorite_folders()
     elif sys.argv[1:2] == ["child_temporary"]:
         child_temporary()
     else:

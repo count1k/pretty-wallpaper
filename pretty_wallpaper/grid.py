@@ -4,6 +4,7 @@ import math
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango, PangoCairo
 
 from . import files
+from .heart import RED, heart_path
 from .lazy import LazyLoader
 from .thumbnails import FAILED, ThumbnailLoader
 
@@ -53,15 +54,8 @@ class _ThumbnailCell(Gtk.CellRenderer):
     def _draw_heart(cr, left, top, filled):
         """Filled for favorites; an outline invites to click."""
         cr.save()
-        cr.translate(left + HEART_SIZE / 2 + 2, top + HEART_SIZE / 2 + 3)
-        cr.new_path()
-        cr.move_to(0, 9)
-        cr.curve_to(-15, -1, -10, -11, -5, -10)
-        cr.curve_to(-2.5, -10, -1, -8.5, 0, -6)
-        cr.curve_to(1, -8.5, 2.5, -10, 5, -10)
-        cr.curve_to(10, -11, 15, -1, 0, 9)
-        cr.close_path()
-        cr.set_source_rgba(*(0.9, 0.12, 0.25, 1) if filled else (0, 0, 0, 0.35))
+        heart_path(cr, left + HEART_SIZE / 2 + 2, top + HEART_SIZE / 2 + 3)
+        cr.set_source_rgba(*(*RED, 1) if filled else (0, 0, 0, 0.35))
         cr.fill_preserve()
         # White with a dark edge is visible on every image.
         cr.set_source_rgba(0, 0, 0, 0.4)

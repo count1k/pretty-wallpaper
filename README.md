@@ -10,7 +10,8 @@ distorted: it is fitted to the screen, with a drop shadow, on top of a blurred c
 
 - **Large thumbnails**, from 96 to 512 pixels. The thumbnail cache is shared with Nemo.
 - **One click sets the wallpaper.** With the arrow keys, it is set after a short pause.
-- **Favorites:** click the heart on an image. All favorites are listed at the top of the folder tree.
+- **Favorites:** click the heart on an image or on a folder. Your favorites are at the top of the
+  folder tree.
 - **Back** to the previous wallpaper, even if it was not set with this app. Another click returns.
 - **Save permanently:** keeps a copy of the finished wallpaper in your pictures folder. Otherwise
   only the current one is kept.
@@ -40,7 +41,7 @@ All options apply immediately to the current wallpaper, if it was set with this 
 |---|---|
 | Arrow keys | Select an image |
 | Alt + Left | Back to the previous wallpaper, and forth again |
-| Ctrl + D | Add the selected image to the favorites, or remove it |
+| Ctrl + D | Add the selected image or folder to the favorites, or remove it |
 | Ctrl + S | Save the wallpaper permanently |
 | Ctrl + Plus / Minus, Ctrl + mouse wheel | Thumbnail size |
 | F5 | Reload the folder |

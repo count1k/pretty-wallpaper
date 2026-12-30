@@ -24,7 +24,7 @@ def _supported_extensions():
 EXTENSIONS = _supported_extensions()
 
 
-def _sort_key(name):
+def sort_key(name):
     return GLib.utf8_collate_key_for_filename(name, -1)
 
 
@@ -44,7 +44,7 @@ def _image_file(path, is_file, stat):
 
 
 def _sorted(images):
-    return sorted(filter(None, images), key=lambda image: _sort_key(image.name))
+    return sorted(filter(None, images), key=lambda image: sort_key(image.name))
 
 
 def list_images(folder):
@@ -87,4 +87,4 @@ def list_folders(folder):
                     folders.append((entry.path, GLib.filename_display_name(entry.name)))
             except OSError:
                 continue
-    return sorted(folders, key=lambda item: _sort_key(item[1]))
+    return sorted(folders, key=lambda item: sort_key(item[1]))

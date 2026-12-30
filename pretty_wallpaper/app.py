@@ -23,6 +23,7 @@ class Window(Gtk.ApplicationWindow):
         self.config = Config()
         self.set_default_size(*self.config["window"])
         self.favorites = favorites.Favorites()
+        self.favorite_folders = favorites.Favorites(favorites.FOLDERS_FILE)
         self._folder = None
         self._requested = None      # image that is being turned into a wallpaper
         self._renderer = WallpaperRenderer((WALLPAPER_DIR, temporary.TEMPORARY_DIR),
@@ -44,8 +45,9 @@ class Window(Gtk.ApplicationWindow):
     def _build(self):
         # Without a selection, a tree selects its first row when it gets the focus. At the start,
         # this would open the favorites instead of the last folder, see open_folder().
-        self.sidebar = Sidebar(can_focus=False)
+        self.sidebar = Sidebar(self.favorite_folders, can_focus=False)
         self.sidebar.connect("folder-selected", lambda _view, folder: self.open_folder(folder))
+        self.sidebar.connect("heart-clicked", lambda _view, path: self._toggle_favorite_folder(path))
         self.grid = ImageGrid(self.favorites)
         self.grid.connect("heart-clicked", lambda _view, path: self._toggle_favorite(path))
         self.grid.connect("image-chosen", lambda _view, path: self.choose(path))
@@ -138,7 +140,7 @@ class Window(Gtk.ApplicationWindow):
             elif not result and is_favorites:
                 self._show_message(
                     _("None of your favorites can be found at the moment.") if paths else
-                    _("No favorites yet. Click the heart on an image to add it."))
+                    _("No favorite images yet. Click the heart on an image to add it."))
             elif not result:
                 self._show_message(_("There are no images in this folder."))
             else:
@@ -164,6 +166,13 @@ class Window(Gtk.ApplicationWindow):
         except OSError as error:
             self._show_error(_("The favorites could not be saved."), str(error))
         self.grid.queue_draw()
+
+    def _toggle_favorite_folder(self, path):
+        try:
+            self.favorite_folders.toggle(path)
+        except OSError as error:
+            self._show_error(_("The favorites could not be saved."), str(error))
+        self.sidebar.update_favorites()
 
     def _show_message(self, text):
         self._message.set_text(text)
@@ -387,8 +396,12 @@ class Window(Gtk.ApplicationWindow):
             if event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
                 self.save_permanently()
                 return Gdk.EVENT_STOP
-            if event.keyval in (Gdk.KEY_d, Gdk.KEY_D) and self.grid.selected_image():
-                self._toggle_favorite(self.grid.selected_image())
+            if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+                if self.sidebar.has_focus():
+                    if self.sidebar.selected_folder():
+                        self._toggle_favorite_folder(self.sidebar.selected_folder())
+                elif self.grid.selected_image():
+                    self._toggle_favorite(self.grid.selected_image())
                 return Gdk.EVENT_STOP
             if event.keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
                 self._zoom(1)

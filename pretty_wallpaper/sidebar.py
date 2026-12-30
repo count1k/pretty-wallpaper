@@ -1,14 +1,20 @@
-"""Folder tree. Top level: favorites, places, bookmarks (shared with Nemo) and drives."""
+"""Folder tree. Top level: favorites, places, bookmarks (shared with Nemo) and drives.
+
+The favorites row stands for the favorite images. Its children are the favorite folders.
+"""
 import os
 import threading
+from collections import Counter
 from pathlib import Path
 
-from gi.repository import Gio, GLib, GObject, Gtk
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from . import favorites, files
+from .heart import RED, heart_path
 from .i18n import _
 
-PATH, NAME, ICON, LOADED = range(4)
+PATH, NAME, ICON, LOADED, TOOLTIP = range(5)
+HEART_WIDTH = 36    # clickable column at the right edge, with space for an overlay scrollbar
 
 
 def _bookmarks():
@@ -39,36 +45,144 @@ def _roots():
     yield "/", _("File System"), "drive-harddisk"
 
 
-class Sidebar(Gtk.TreeView):
-    __gsignals__ = {"folder-selected": (GObject.SignalFlags.RUN_FIRST, None, (object,))}
+class _HeartCell(Gtk.CellRenderer):
+    """Filled for favorite folders, an outline below the pointer."""
+    path = GObject.Property(type=object)
 
-    def __init__(self, **properties):
-        self._store = Gtk.TreeStore(object, str, str, bool)
+    def __init__(self, favorite_folders):
+        super().__init__()
+        self._favorites = favorite_folders
+
+    def do_render(self, cr, widget, _background_area, cell_area, flags):
+        if self.path in (None, favorites.FOLDER):
+            return
+        favorite = self.path in self._favorites
+        if not favorite and not flags & Gtk.CellRendererState.PRELIT:
+            return
+        cr.save()
+        heart_path(cr, cell_area.x + 12, cell_area.y + cell_area.height / 2 + 0.5, 0.62)
+        if favorite:
+            cr.set_source_rgb(*RED)
+            cr.fill_preserve()
+            cr.set_source_rgb(1, 1, 1)  # visible on a selected row in any color
+        else:
+            context = widget.get_style_context()
+            Gdk.cairo_set_source_rgba(cr, context.get_color(context.get_state()))
+        cr.set_line_width(1.2)
+        cr.stroke()
+        cr.restore()
+
+
+class Sidebar(Gtk.TreeView):
+    __gsignals__ = {
+        "folder-selected": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
+        "heart-clicked": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
+    }
+
+    def __init__(self, favorite_folders, **properties):
+        self._store = Gtk.TreeStore(object, str, str, bool, str)
+        self._favorites = favorite_folders
         super().__init__(model=self._store, headers_visible=False, enable_search=True,
-                         search_column=NAME, **properties)
+                         search_column=NAME, tooltip_column=TOOLTIP, **properties)
         column = Gtk.TreeViewColumn()
-        icon, text = Gtk.CellRendererPixbuf(), Gtk.CellRendererText()
+        column.set_expand(True)
+        icon, text = Gtk.CellRendererPixbuf(), Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+        heart = _HeartCell(favorite_folders)
         column.pack_start(icon, False)
         column.pack_start(text, True)
         column.add_attribute(icon, "icon-name", ICON)
         column.add_attribute(text, "text", NAME)
         self.append_column(column)
+        self._heart_column = Gtk.TreeViewColumn(None, heart, path=PATH)
+        self._heart_column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        self._heart_column.set_fixed_width(HEART_WIDTH)
+        self.append_column(self._heart_column)
 
-        # A row without children, so there is nothing to load.
-        self._store.append(None, [favorites.FOLDER, _("Favorites"), "emblem-favorite", True])
-        seen = set()
+        # Marked as loaded: update_favorites() takes care of the children.
+        self._store.append(None, [favorites.FOLDER, _("Favorites"), "emblem-favorite", True, None])
+        self._root_names = {}
         for path, name, icon_name in _roots():
-            if path not in seen:
-                seen.add(path)
-                self._append(None, path, name, icon_name)
+            if path not in self._root_names:
+                self._root_names[path] = name
+                self._insert(None, -1, path, name, icon_name)
 
         self._selection_handler = self.get_selection().connect("changed", self._on_selection_changed)
         self.connect("row-expanded", lambda _view, tree_iter, _path: self._load(tree_iter))
         self.connect("row-activated", self._on_row_activated)
+        self.connect("button-press-event", self._on_button_press)
+        self._heart_time = None     # of the last click on a heart
+        self.update_favorites()
 
-    def _append(self, parent, path, name, icon_name="folder"):
-        tree_iter = self._store.append(parent, [path, name, icon_name, False])
-        self._store.append(tree_iter, [None, _("Loading…"), None, True])  # makes the row expandable
+    def _insert(self, parent, position, path, name, icon_name="folder", tooltip=None):
+        tree_iter = self._store.insert(parent, position, [path, name, icon_name, False, tooltip])
+        # makes the row expandable
+        self._store.append(tree_iter, [None, _("Loading…"), None, True, None])
+
+    def selected_folder(self):
+        """Path of the selected folder. None for the favorite images."""
+        store, tree_iter = self.get_selection().get_selected()
+        path = store[tree_iter][PATH] if tree_iter else None
+        return None if path == favorites.FOLDER else path
+
+    def _favorite_names(self):
+        """Return (path, name) of the favorite folders. Equal names are followed by the parent."""
+        names = {path: self._root_names.get(path) or GLib.filename_display_basename(path)
+                 for path in self._favorites}
+        equal = Counter(names.values())
+        for path in sorted(names, key=lambda path: (files.sort_key(names[path]), path)):
+            name = names[path]
+            if equal[name] > 1:
+                name += f" ({GLib.filename_display_basename(os.path.dirname(path))})"
+            yield path, name
+
+    def update_favorites(self):
+        """Show the current favorite folders. Unchanged rows stay expanded or collapsed."""
+        parent = self._store[0]
+        was_empty = not self._store.iter_has_child(parent.iter)
+        wanted = list(self._favorite_names())
+        paths = {path for path, _name in wanted}
+        selection = self.get_selection()
+        # If the selected row disappears, GTK selects another one, which must not be opened.
+        with selection.handler_block(self._selection_handler):
+            for row in list(parent.iterchildren()):
+                if row[PATH] in paths:
+                    continue
+                store, selected = selection.get_selected()
+                folder = None
+                if selected and (store.get_path(selected) == row.path
+                                 or store.is_ancestor(row.iter, selected)):
+                    folder = store[selected][PATH]
+                store.remove(row.iter)
+                if folder:  # it is still open: select it at its usual place
+                    selection.unselect_all()
+                    self.reveal(folder)
+        for position, (path, name) in enumerate(wanted):
+            rows = list(parent.iterchildren())
+            if position < len(rows) and rows[position][PATH] == path:
+                rows[position][NAME] = name
+            else:
+                tooltip = GLib.markup_escape_text(GLib.filename_display_name(path))
+                self._insert(parent.iter, position, path, name, tooltip=tooltip)
+        if was_empty and wanted:
+            self.expand_row(parent.path, False)
+        self.queue_draw()
+
+    def _on_button_press(self, _view, event):
+        """A click on the heart must not open the folder."""
+        # A new favorite moves the rows, so the second half of a double click could hit another row.
+        double_click = self.get_settings().get_property("gtk-double-click-time")
+        if self._heart_time is not None and 0 <= event.time - self._heart_time <= double_click:
+            return Gdk.EVENT_STOP
+        found = self.get_path_at_pos(int(event.x), int(event.y))
+        if event.button != Gdk.BUTTON_PRIMARY or not found:
+            return Gdk.EVENT_PROPAGATE
+        path = self._store[found[0]][PATH]
+        if path in (None, favorites.FOLDER) or found[1] != self._heart_column:
+            return Gdk.EVENT_PROPAGATE
+        if event.type == Gdk.EventType.BUTTON_PRESS:
+            self._heart_time = event.time
+            self.emit("heart-clicked", path)
+        return Gdk.EVENT_STOP
 
     def _on_selection_changed(self, selection):
         store, tree_iter = selection.get_selected()
@@ -105,7 +219,7 @@ class Sidebar(Gtk.TreeView):
                     self._store[parent][LOADED] = True
                     placeholder = self._store.iter_children(parent)
                     for path, name in folders:
-                        self._append(parent, path, name)
+                        self._insert(parent, -1, path, name)
                     # Last, because a row without children would collapse.
                     self._store.remove(placeholder)
                 if then:
@@ -119,7 +233,8 @@ class Sidebar(Gtk.TreeView):
         def contains(path):
             return folder == path or folder.startswith(path.rstrip("/") + "/")
 
-        roots = [row for row in self._store if contains(row[PATH])]
+        # Favorites first: max() returns the first one of equal paths.
+        roots = [row for row in (*self._store[0].iterchildren(), *self._store) if contains(row[PATH])]
         if roots:
             self._reveal_below(max(roots, key=lambda row: len(row[PATH])).iter, folder, contains)
 

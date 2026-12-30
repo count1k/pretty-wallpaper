@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pretty-wallpaper\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:39+0100\n"
+"POT-Creation-Date: 2026-12-30 11:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,65 +18,65 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: pretty_wallpaper/app.py:107
+#: pretty_wallpaper/app.py:109
 msgid "Thumbnail size (Ctrl + mouse wheel)"
 msgstr ""
 
-#: pretty_wallpaper/app.py:121 pretty_wallpaper/sidebar.py:58
+#: pretty_wallpaper/app.py:123 pretty_wallpaper/sidebar.py:100
 msgid "Favorites"
 msgstr ""
 
-#: pretty_wallpaper/app.py:124 pretty_wallpaper/sidebar.py:71
+#: pretty_wallpaper/app.py:126 pretty_wallpaper/sidebar.py:118
 msgid "Loading…"
 msgstr ""
 
-#: pretty_wallpaper/app.py:137
+#: pretty_wallpaper/app.py:139
 msgid "This folder cannot be opened."
 msgstr ""
 
-#: pretty_wallpaper/app.py:140
+#: pretty_wallpaper/app.py:142
 msgid "None of your favorites can be found at the moment."
 msgstr ""
 
-#: pretty_wallpaper/app.py:141
-msgid "No favorites yet. Click the heart on an image to add it."
-msgstr ""
-
 #: pretty_wallpaper/app.py:143
-msgid "There are no images in this folder."
+msgid "No favorite images yet. Click the heart on an image to add it."
 msgstr ""
 
 #: pretty_wallpaper/app.py:145
+msgid "There are no images in this folder."
+msgstr ""
+
+#: pretty_wallpaper/app.py:147
 msgid "{} image"
 msgid_plural "{} images"
 msgstr[0] ""
 msgstr[1] ""
 
-#: pretty_wallpaper/app.py:148
+#: pretty_wallpaper/app.py:150
 msgid "{} not available"
 msgstr ""
 
-#: pretty_wallpaper/app.py:165
+#: pretty_wallpaper/app.py:167 pretty_wallpaper/app.py:174
 msgid "The favorites could not be saved."
 msgstr ""
 
-#: pretty_wallpaper/app.py:271
+#: pretty_wallpaper/app.py:280
 msgid "The previous wallpaper no longer exists."
 msgstr ""
 
-#: pretty_wallpaper/app.py:295 pretty_wallpaper/app.py:313
+#: pretty_wallpaper/app.py:304 pretty_wallpaper/app.py:322
 msgid "The wallpaper could not be saved."
 msgstr ""
 
-#: pretty_wallpaper/app.py:319
+#: pretty_wallpaper/app.py:328
 msgid "Saved in {}"
 msgstr ""
 
-#: pretty_wallpaper/app.py:362
+#: pretty_wallpaper/app.py:371
 msgid "Could not create the wallpaper from “{}”."
 msgstr ""
 
-#: pretty_wallpaper/app.py:419
+#: pretty_wallpaper/app.py:432
 msgid "Pretty Wallpaper needs the Cinnamon desktop."
 msgstr ""
 
@@ -198,10 +198,10 @@ msgstr ""
 msgid "Click to restore this wallpaper now"
 msgstr ""
 
-#: pretty_wallpaper/sidebar.py:29
+#: pretty_wallpaper/sidebar.py:35
 msgid "Home"
 msgstr ""
 
-#: pretty_wallpaper/sidebar.py:39
+#: pretty_wallpaper/sidebar.py:45
 msgid "File System"
 msgstr ""

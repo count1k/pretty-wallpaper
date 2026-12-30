@@ -1,4 +1,4 @@
-"""Images marked with a heart. Only their paths are stored, the images stay where they are."""
+"""Images and folders marked with a heart. Only their paths are stored, the files stay where they are."""
 import json
 import os
 from pathlib import Path
@@ -8,10 +8,13 @@ from gi.repository import GLib
 from . import NAME
 
 FAVORITES_FILE = Path(GLib.get_user_config_dir()) / NAME / "favorites.json"
-FOLDER = "favorites:"   # stands for the favorites wherever a folder path is expected
+FOLDERS_FILE = FAVORITES_FILE.with_name("favorite-folders.json")
+FOLDER = "favorites:"   # stands for the favorite images wherever a folder path is expected
 
 
 class Favorites:
+    """Either images or folders, depending on the file."""
+
     def __init__(self, file=FAVORITES_FILE):
         self._file = file
         self._paths = {}  # a dict keeps the order
@@ -37,7 +40,7 @@ class Favorites:
         return len(self._paths)
 
     def toggle(self, path):
-        """Add or remove an image. Raises OSError, without a change, if it cannot be stored."""
+        """Add or remove a path. Raises OSError, without a change, if it cannot be stored."""
         paths = dict(self._paths)
         if path in paths:
             del paths[path]
